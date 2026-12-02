@@ -1,1 +1,55 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>About | baseeredgeai</title><link rel="stylesheet" href="site.css"></head><body><a class="skip" href="#main">Skip to content</a><header><div class="wrap top"><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="solutions.html">Solutions</a><a href="features.html">Features</a><a aria-current="page" href="about.html">About</a><a href="contact.html">Contact</a><a class="navdemo" href="demo.html">Try the demo</a></nav></div></header><main id="main" class="wrap"><section class="pagehead"><p class="label">About baseeredgeai</p><h1>A clearer picture<br>of <em>everyday operations.</em></h1><p class="lead">We’re a team of three developing people-counting tools for small and medium-sized businesses. We started with a café, where a queue and a row of occupied tables can call for different decisions.</p></section><div class="cols"><article><h3>Our mission</h3><p>Help owners decide where staff are needed by making the number of people in each area easy to see.</p></article><article><h3>Our vision</h3><p>Give small businesses a way to understand how people use their space while processing camera footage on site.</p></article><article><h3>What we measure</h3><p>We compare camera counts with reference counts from recorded café footage. Someone hidden behind another person can be missed, especially at a crowded counter.</p></article></div></main><footer><div class="wrap foot"><span>baseeredgeai</span><a href="contact.html">Contact the team</a></div></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>About Baseer Edge AI | Private café occupancy analytics</title>
+  <meta name="description" content="Meet the team building low-power café analytics. See what we measure, how closely counts match the reference, and how footage stays on site.">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap top"><a class="brand" href="index.html" aria-label="Baseer Edge AI home">Baseer <span>Edge AI</span></a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="solutions.html">Solutions</a><a href="features.html">Features</a><a aria-current="page" href="about.html">About</a><a href="contact.html">Contact</a><a class="navdemo" href="demo.html">Try the demo</a></nav></div></header>
+  <main id="main" class="wrap about-page">
+    <section class="about-intro">
+      <div>
+        <p class="label">About Baseer Edge AI</p>
+        <h1>Counting the lunch rush <em>on one Raspberry Pi.</em></h1>
+        <p class="lead">Twelve people in a café means one thing when everyone is seated and another when four are waiting to order. Baseer Edge AI gives staff separate table and queue counts. A low-power device processes the footage on site and sends the readings to the dashboard.</p>
+        <a class="btn" href="dashboard.html#daily">Explore the café replay <span aria-hidden="true">↗</span></a>
+      </div>
+      <figure class="about-photo"><img src="cafe-interior.jpg" alt="Café seating and service counter" width="1800" height="1013"></figure>
+    </section>
+
+    <section class="about-purpose" aria-label="Our purpose">
+      <div><h2>Our mission</h2><p>Help independent cafés decide when to open another till or where to seat the next group. Give staff a count they can act on while protecting the privacy of the people in the room.</p></div>
+      <div><h2>Our vision</h2><p>Make occupancy as straightforward for a small business to check as today’s sales. We want owners to use the cameras they already have and a low-power device they can run on site.</p></div>
+    </section>
+
+    <section class="about-results" aria-labelledby="results-title">
+      <h2 id="results-title">What we measured on the Pi</h2>
+      <dl class="proof-grid">
+        <div><dt>Average power</dt><dd><strong>3.29 <small>W</small></strong><p>Measured at the power input to the Raspberry Pi and its Hailo-8L accelerator over 9.42 hours of café replay.</p></dd></div>
+        <div><dt>Table counts matched</dt><dd><strong>92.88<small>%</small></strong><p>Across 53 recorded clips with calibrated views, 6,323 of 6,808 readings for four numbered tables matched the count from annotated person boxes.</p></dd></div>
+        <div><dt>Four-camera throughput</dt><dd><strong>5.01 <small>updates/s</small></strong><p>Per camera on one Raspberry Pi 5 in a four-view café replay. Across 167 synchronized timestamps, 95% of counts were ready within 199 ms of scheduled frame release.</p></dd></div>
+      </dl>
+    </section>
+
+    <section class="about-zones" aria-labelledby="zones-title">
+      <div><h2 id="zones-title">What a café manager can see</h2><p>Each area has one assigned camera. A zero means the camera saw an empty area. A missing frame shows a dash, so a gap in coverage never looks like a free table.</p><a class="textlink" href="features.html">Explore the features</a></div>
+      <dl class="zone-list">
+        <div><dt>Tables</dt><dd>People at each of four numbered tables and at the high table when it is in view.</dd></div>
+        <div><dt>Service counter</dt><dd>Customers in the queue and people in the cashier area are counted separately, so a staffed till and a growing line are easy to spot.</dd></div>
+        <div><dt>Entrances</dt><dd>People visible in each entrance area at the time of the reading. A separate doorway trial tested directional entries and exits.</dd></div>
+        <div><dt>Privacy</dt><dd>The Pi processes frames locally. The hosted dashboard receives area counts, timestamps and run status. Camera previews stay with the on-site operator.</dd></div>
+      </dl>
+    </section>
+
+    <section class="about-team" aria-labelledby="team-title">
+      <div class="heading"><h2 id="team-title">Meet the team</h2><a class="textlink" href="contact.html">Contact the team</a></div>
+      <ul><li>Yaser Jasim Ahmed Hasan</li><li>Yusuf Ali Juma Ali</li><li>Hassen Giger Arante</li></ul>
+      <p class="pilot-goal">Our next objective is an on-site café pilot. We want to compare the device’s table and queue counts with staff observations during a rush and measure its power use over a full shift.</p>
+    </section>
+  </main>
+  <footer><div class="wrap foot"><span>Baseer Edge AI</span><a href="contact.html">Contact the team</a></div></footer>
+</body></html>

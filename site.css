@@ -15,3 +15,83 @@
 .solution-story .sector-list section + section { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
 .sector-list h2 { font-size:clamp(24px,2.2vw,32px); }
 .solution-story { align-items:start; margin-bottom:48px; }
+
+.top .brand {
+  flex: none;
+  color: var(--ink);
+  font-size: 23px;
+  font-weight: 720;
+  letter-spacing: -.065em;
+  text-decoration: none;
+}
+.brand span { color: var(--blue); }
+.top nav { width: auto; justify-content: flex-end; }
+.about-page { max-width: 1220px; }
+.about-intro {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 5vw, 78px);
+  padding: clamp(36px, 5vw, 76px) 0;
+}
+.about-intro h1 { font-size: clamp(46px, 5.3vw, 80px); max-width: 17ch; }
+.about-intro h1 em { display: block; }
+.about-photo { overflow: hidden; border-radius: 12px 12px 56px 12px; }
+.about-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5/4; object-fit: cover; }
+.about-purpose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 6vw, 96px);
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--line);
+}
+.about-purpose h2, .contact-team-title { font-size: clamp(24px, 2.5vw, 34px); }
+.about-purpose p { max-width: 49ch; margin-top: 12px; }
+.about-results {
+  padding: clamp(24px, 4vw, 52px);
+  color: white;
+  background: #172b4a;
+  border-radius: 16px;
+}
+.about-results h2 { font-size: clamp(29px, 3.5vw, 46px); }
+.proof-grid, .zone-list, .proof-grid dd, .zone-list dd { margin: 0; }
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 52px);
+  margin-top: 30px;
+}
+.proof-grid > div { border-top: 1px solid #657997; padding-top: 14px; }
+.proof-grid dt { color: #cbdcf8; font-size: 14px; font-weight: 600; }
+.proof-grid strong { display: block; margin: 8px 0 12px; color: #fff; font: 500 clamp(40px, 4vw, 60px)/1 Georgia, serif; letter-spacing: -.05em; }
+.proof-grid small { font: 500 clamp(16px, 1.6vw, 22px)/1.2 "Segoe UI", sans-serif; letter-spacing: -.03em; }
+.proof-grid p { color: #e2eaf5; font-size: 16px; }
+.about-zones {
+  display: grid;
+  grid-template-columns: .9fr 1.1fr;
+  gap: clamp(28px, 7vw, 110px);
+  padding: clamp(40px, 6vw, 84px) 0;
+}
+.about-zones h2 { max-width: 15ch; }
+.about-zones p { margin: 18px 0; max-width: 42ch; }
+.zone-list > div { display: grid; grid-template-columns: 8rem 1fr; gap: 18px; border-top: 1px solid var(--line); padding: 14px 0; }
+.zone-list dt, .contact-team strong { font-weight: 650; }
+.zone-list dd { color: #4e5b6e; }
+.about-team { padding: 28px 0 52px; border-top: 1px solid var(--line); }
+.about-team ul, .contact-team { padding: 0; list-style: none; }
+.about-team ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 28px 0 0; }
+.about-team li { font-size: clamp(18px, 1.7vw, 24px); }
+.pilot-goal { max-width: 65ch; margin: 24px 0 0; }
+.contact-team { margin: 16px 0 0; }
+.contact-team li { display: grid; margin: 12px 0; }
+.contact-team a { width: fit-content; color: var(--blue); text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .top nav { width: 100%; justify-content: flex-start; }
+  .about-intro, .about-purpose, .about-zones, .proof-grid { grid-template-columns: 1fr; }
+  .about-photo img { aspect-ratio: 2/1; }
+  .about-purpose { padding: 24px 0 32px; }
+  .about-team ul { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 450px) {
+  .zone-list > div { grid-template-columns: 1fr; gap: 4px; }
+}
