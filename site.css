@@ -26,7 +26,9 @@
 }
 .brand span { color: var(--blue); }
 .top nav { width: auto; justify-content: flex-end; }
-.about-page { max-width: 1220px; }
+.about-page, .contact-page { max-width: 1220px; }
+.contact-page .contact { min-height: auto; padding: clamp(32px, 5vw, 72px) 0; }
+.contact .pagehead { padding: 0; }
 .about-intro {
   display: grid;
   grid-template-columns: 1.08fr 1fr;
@@ -45,7 +47,7 @@
   padding: 32px 0 40px;
   border-top: 1px solid var(--line);
 }
-.about-purpose h2, .contact-team-title { font-size: clamp(24px, 2.5vw, 34px); }
+.about-purpose h2 { font-size: clamp(24px, 2.5vw, 34px); }
 .about-purpose p { max-width: 49ch; margin-top: 12px; }
 .about-results {
   padding: clamp(24px, 4vw, 52px);
@@ -75,13 +77,12 @@
 .about-zones h2 { max-width: 15ch; }
 .about-zones p { margin: 18px 0; max-width: 42ch; }
 .zone-list > div { display: grid; grid-template-columns: 8rem 1fr; gap: 18px; border-top: 1px solid var(--line); padding: 14px 0; }
-.zone-list dt, .contact-team strong { font-weight: 650; }
+.zone-list dt { font-weight: 650; }
 .zone-list dd { color: #4e5b6e; }
-.about-team { padding: 28px 0 52px; border-top: 1px solid var(--line); }
-.about-team ul, .contact-team { padding: 0; list-style: none; }
-.about-team ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 28px 0 0; }
-.about-team li { font-size: clamp(18px, 1.7vw, 24px); }
-.pilot-goal { max-width: 65ch; margin: 24px 0 0; }
+.team-section { padding: 28px 0 52px; border-top: 1px solid var(--line); }
+.team-section ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 28px 0 0; }
+.team-section li { font-size: clamp(18px, 1.7vw, 24px); }
+.team-section li .textlink { display: block; width: fit-content; max-width: 100%; margin-top: 5px; font-size: 1rem; overflow-wrap: anywhere; }
 .home-hero {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -93,8 +94,6 @@
 .home-pitch h1 { font-size: clamp(46px, 5.1vw, 76px); max-width: 15ch; }
 .home-pitch .lead { font-size: clamp(17px, 1.3vw, 20px); max-width: 47ch; }
 .home-pitch .lead strong { color: var(--ink); font-weight: 650; }
-.home-photo { overflow: hidden; min-width: 0; border-radius: 12px 12px 64px 12px; position: relative; }
-.home-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 56% center; }
 .home-proof { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 26px 0 8px; }
 .home-proof div { border-top: 2px solid #c2cee1; padding-top: 10px; }
 .home-proof dt { font-size: 14px; font-weight: 650; color: #3c4f68; }
@@ -106,19 +105,15 @@
 .home-operations h2 { font-size: clamp(31px, 3.2vw, 46px); }
 @media (max-width: 760px) {
   .home-hero { grid-template-columns: 1fr; gap: 22px; padding: 26px 0; }
-  .home-photo { aspect-ratio: 2.3; border-bottom-right-radius: 36px; }
   .home-proof { gap: 14px; margin-top: 20px; }
   .home-operations { margin-bottom: 36px; }
 }
-.contact-team { margin: 16px 0 0; }
-.contact-team li { display: grid; margin: 12px 0; }
-.contact-team a { width: fit-content; color: var(--blue); text-underline-offset: 3px; }
 @media (max-width: 760px) {
   .top nav { width: 100%; justify-content: flex-start; }
   .about-intro, .about-purpose, .about-zones, .proof-grid { grid-template-columns: 1fr; }
   .about-photo img { aspect-ratio: 2/1; }
   .about-purpose { padding: 24px 0 32px; }
-  .about-team ul { grid-template-columns: 1fr; gap: 10px; }
+  .team-section ul { grid-template-columns: 1fr; gap: 10px; }
 }
 @media (max-width: 450px) {
   .zone-list > div { grid-template-columns: 1fr; gap: 4px; }
