@@ -45,6 +45,10 @@ Every record in a session has a positive sequence and carries all twelve confirm
 
 After authentication, fetch and subscribe to `public.cafe_live_state` for the selected site ID. On subscription or reconnection, refetch the state and apply only higher versions. Use `produced_at` to distinguish delayed replay uploads from new readings, and `received_at` to show when the database received the displayed state.
 
+## Doorway crossings
+
+Camera 1 also reports confirmed doorway crossings. Its gate follows one track from entrance 1 to entrance 2 for an entry and in reverse for an exit. Current producers add `entered` and `exited` to the count map. These are observed totals since the operator started this run, carried across playlist clips. Each `doorway_crossing` stores its direction, destination frame and source timestamp in `crossing_frame` and `crossed_at`. The record’s ordinary frame and observation time correspond to confirmation. Each physical track stays local to the Pi. The same record sequence on retry represents the same event. Older producers and saved runs have occupancy-only records and the website displays their directional totals as unavailable.
+
 ## Database checks
 
-Run `supabase/tests/cafe_live.sql` with an administrator connection to a disposable migrated database. The script exercises the actual `anon` and `authenticated` roles, two clip baselines, retries, conflicts, delayed events, terminal state, and site isolation. The test transaction rolls back.
+Run `supabase/tests/cafe_live.sql` with an administrator connection to a disposable migrated database. The script exercises the actual `anon` and `authenticated` roles, two clip baselines, doorway events, retries, conflicts, delayed events, terminal state, and site isolation. The test transaction rolls back.

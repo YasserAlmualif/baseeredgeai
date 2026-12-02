@@ -111,4 +111,28 @@ do $$ begin
   assert not exists(select 1 from public.cafe_live_viewers where site_id='cafe-test');
 end $$;
 reset role;
+set local role anon;
+do $$
+declare
+  batch jsonb := pg_temp.batch(332,0,'e2a63925-1786-43a3-ac0c-a28bbc7c9b3e')
+    || '{"run_id":"3041c47a-6fec-4862-a48d-b0b88bd7e745","run_started_at":"2026-12-02T11:00:00Z"}';
+  baseline jsonb := batch#>'{records,0}';
+  crossed jsonb;
+  duplicate jsonb;
+begin
+  baseline := jsonb_set(baseline,'{counts}',(baseline->'counts') || '{"entered":0,"exited":0}');
+  crossed := jsonb_set(baseline,'{counts,entered}','1') || '{"sequence":2,"kind":"doorway_crossing",
+    "frame":12,"direction":"entry","crossing_frame":6,"crossed_at":"2026-12-01T19:00:00.200+03:00",
+    "observed_at":"2026-12-01T19:00:00.400+03:00"}';
+  batch := batch || jsonb_build_object('records',jsonb_build_array(baseline,crossed));
+  assert public.ingest_cafe_v3(batch,repeat('x',40))->>'accepted' = '2';
+  duplicate := public.ingest_cafe_v3(batch,repeat('x',40));
+  assert duplicate->>'duplicates' = '2';
+  perform pg_temp.expect_rejection(jsonb_set(batch,'{records,1,direction}','"other"'),repeat('x',40),'PT400');
+  perform pg_temp.expect_rejection(jsonb_set(batch,'{records,1,crossing_frame}','18'),repeat('x',40),'PT400');
+  perform pg_temp.expect_rejection(jsonb_set(batch,'{records,1,track_id}','12'),repeat('x',40),'PT400');
+  perform pg_temp.expect_rejection(batch #- '{records,1,counts,exited}',repeat('x',40),'PT400');
+end;
+$$;
+reset role;
 rollback;

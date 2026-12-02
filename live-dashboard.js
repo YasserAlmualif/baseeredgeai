@@ -7,8 +7,8 @@ const POLL_MS = 10_000;
 const fieldGroups = [
   ['Tables', [['table1', 'Table 1'], ['table2', 'Table 2'], ['table3', 'Table 3'],
     ['table4', 'Table 4'], ['tablehigh', 'High table · Camera 4']]],
-  ['Counter and entrances', [['queue', 'People in line'], ['cashier', 'Cashier staff'],
-    ['entrance1_presence', 'At entrance 1'], ['entrance2_presence', 'At entrance 2']]],
+  ['Counter', [['queue', 'People in line'], ['cashier', 'Cashier staff']]],
+  ['Doorway crossings · this run', [['entered', 'Entered'], ['exited', 'Exited']]],
   ['Outside assigned areas', [['outside_tables_c3', 'Outside tables 1–4 · Camera 3'],
     ['outside_estimate', 'Outside all zones · estimate']]]
 ];

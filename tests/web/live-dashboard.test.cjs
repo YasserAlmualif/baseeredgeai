@@ -112,6 +112,8 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+Out of view/);
   assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
   assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+4/);
+  assert.match(await page.locator('#liveGroups').innerText(), /Entered\s+Unavailable/);
+  assert.doesNotMatch(await page.locator('#liveGroups').innerText(), /At entrance/);
   await page.setViewportSize({width: 375, height: 800});
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
@@ -128,11 +130,13 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+—/);
   assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
   row = currentState(200, 3, {produced_at: new Date(Date.now() - 45000).toISOString()});
+  row.counts = {...row.counts, entered: 2, exited: 1};
   publish(row);
   await contains(page, '#liveClip', 'Clip 200');
   await contains(page, '#liveCondition', 'Updates delayed');
   assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+1/);
   assert.match(await page.locator('#liveGroups').innerText(), /Outside all zones · estimate\s+1/);
+  assert.match(await page.locator('#liveGroups').innerText(), /Entered\s+2\s+Exited\s+1/);
 
   // A lagging snapshot cannot rewind the row delivered by Realtime.
   row = currentState(3, 2);
