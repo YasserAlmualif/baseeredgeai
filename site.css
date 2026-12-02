@@ -82,6 +82,34 @@
 .about-team ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 28px 0 0; }
 .about-team li { font-size: clamp(18px, 1.7vw, 24px); }
 .pilot-goal { max-width: 65ch; margin: 24px 0 0; }
+.home-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: clamp(30px, 5vw, 76px);
+  padding: clamp(32px, 4vw, 64px) 0;
+}
+.home-pitch { align-self: center; }
+.home-pitch h1 { font-size: clamp(46px, 5.1vw, 76px); max-width: 15ch; }
+.home-pitch .lead { font-size: clamp(17px, 1.3vw, 20px); max-width: 47ch; }
+.home-pitch .lead strong { color: var(--ink); font-weight: 650; }
+.home-photo { overflow: hidden; min-width: 0; border-radius: 12px 12px 64px 12px; position: relative; }
+.home-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 56% center; }
+.home-proof { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 26px 0 8px; }
+.home-proof div { border-top: 2px solid #c2cee1; padding-top: 10px; }
+.home-proof dt { font-size: 14px; font-weight: 650; color: #3c4f68; }
+.home-proof dd { margin: 0; }
+.home-proof strong { display: block; margin: 4px 0; color: #173e78; font: 500 clamp(34px, 3.5vw, 53px)/1.1 Georgia, serif; letter-spacing: -.055em; }
+.home-proof small { font: 600 .5em/1 "Segoe UI", sans-serif; letter-spacing: normal; }
+.home-proof p, .test-link { font-size: 14px; }
+.home-operations { margin: 18px 0 58px; }
+.home-operations h2 { font-size: clamp(31px, 3.2vw, 46px); }
+@media (max-width: 760px) {
+  .home-hero { grid-template-columns: 1fr; gap: 22px; padding: 26px 0; }
+  .home-photo { aspect-ratio: 2.3; border-bottom-right-radius: 36px; }
+  .home-proof { gap: 14px; margin-top: 20px; }
+  .home-operations { margin-bottom: 36px; }
+}
 .contact-team { margin: 16px 0 0; }
 .contact-team li { display: grid; margin: 12px 0; }
 .contact-team a { width: fit-content; color: var(--blue); text-underline-offset: 3px; }
