@@ -1,3 +1,7 @@
 [functions.ingest-occupancy]
 # The SQL transaction verifies the device-scoped credential on every request.
 verify_jwt = false
+
+[functions.contact-inquiry-mail]
+# Only the private database scheduler has the dispatch token.
+verify_jwt = false
