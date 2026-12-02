@@ -1,0 +1,77 @@
+[
+  {
+    "schema_version": 3,
+    "site_id": "cafe-demo",
+    "device_id": "pi5-01",
+    "run_id": "3ac57f5d-0fd1-4e26-a5cf-445d9f4a1550",
+    "run_started_at": "2026-12-02T08:00:00Z",
+    "session_id": "efd3386f-51e8-4caf-837c-4c131c7e62bb",
+    "segment_index": 0,
+    "clip_id": 3,
+    "source": "recorded_cafe_replay",
+    "calibration_revision": "2ca8839cbd2423daf977c76d466ed52e6fd86cf2bebb15c273d8a3dd7c353472",
+    "records": [
+      {
+        "sequence": 1,
+        "kind": "snapshot",
+        "frame": 0,
+        "observed_at": "2026-12-01T19:00:00+03:00",
+        "produced_at": "2026-12-02T08:00:01Z",
+        "counts": {
+          "entrance1_presence": 0,
+          "entrance2_presence": 0,
+          "room_visible": 12,
+          "queue": 0,
+          "cashier": 1,
+          "table1": 4,
+          "table2": 1,
+          "table3": 3,
+          "table4": 1,
+          "outside_tables_c3": 1,
+          "tablehigh": null,
+          "outside_estimate": null
+        },
+        "availability": {
+          "tablehigh": "out_of_view",
+          "outside_estimate": "unavailable_estimate"
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 3,
+    "site_id": "cafe-demo",
+    "device_id": "pi5-01",
+    "run_id": "3ac57f5d-0fd1-4e26-a5cf-445d9f4a1550",
+    "run_started_at": "2026-12-02T08:00:00Z",
+    "session_id": "32399aa7-7009-4e47-8289-55145a22eb2e",
+    "segment_index": 1,
+    "clip_id": 200,
+    "source": "recorded_cafe_replay",
+    "calibration_revision": "2ca8839cbd2423daf977c76d466ed52e6fd86cf2bebb15c273d8a3dd7c353472",
+    "records": [
+      {
+        "sequence": 1,
+        "kind": "snapshot",
+        "frame": 0,
+        "observed_at": "2026-12-01T19:00:10+03:00",
+        "produced_at": "2026-12-02T08:00:11Z",
+        "counts": {
+          "entrance1_presence": 0,
+          "entrance2_presence": 0,
+          "room_visible": 12,
+          "queue": 0,
+          "cashier": 1,
+          "table1": 4,
+          "table2": 1,
+          "table3": 3,
+          "table4": 1,
+          "outside_tables_c3": 0,
+          "tablehigh": 1,
+          "outside_estimate": 1
+        },
+        "availability": {}
+      }
+    ]
+  }
+]

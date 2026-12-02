@@ -1,0 +1,40 @@
+# Café live delivery
+
+The hosted project already has three legacy migrations for replay and website inquiries. Use a private deployment working directory with the CLI linked to the intended project. Run `supabase migration list` there and reconcile it with the hosted history before applying v3. If those earlier migrations are missing locally, use `supabase migration fetch` in the private directory, then copy this repository's v3 migration, config and function into it. Keep legacy SQL in the private working directory because it can include access-code configuration.
+
+Run a dry run and check that only the new v3 migration is pending before deploying.
+
+```sh
+supabase db push --dry-run
+supabase db push
+supabase functions deploy ingest-occupancy --no-verify-jwt
+```
+
+Use the linked project for the intended environment. The migration creates a private device registry, runs, clip sessions and immutable records. The public current-state table is readable by authenticated members of its site and is included in the Realtime publication. The existing replay archive and contact form use their original tables and functions.
+
+## Provision the device and a viewer
+
+Generate a unique random credential of at least 32 random bytes, encode it as a text token, and store the token in the protected worker configuration. Compute the lowercase SHA-256 hex digest over the exact UTF-8 token with no trailing newline. Run these statements with a database administrator account, replacing the placeholders. Use the digest in SQL and the token on the device.
+
+```sql
+insert into cafe_live_private.devices (site_id, device_id, token_sha256)
+values ('cafe-demo', 'pi5-01', '<64 lowercase hex characters>');
+
+insert into public.cafe_live_viewers (site_id, user_id)
+values ('cafe-demo', '<existing viewer auth.users UUID>')
+on conflict do nothing;
+```
+
+To rotate the device credential, update its digest and install the matching token on the Pi. Setting `enabled = false` on the device row suspends ingestion. Deleting a membership revokes that user's site access.
+
+## Device and website interfaces
+
+POST the v3 envelope to `/functions/v1/ingest-occupancy` with `Content-Type: application/json`, the project's publishable `apikey`, and `X-Device-Token`. The equivalent Data API route is `/rest/v1/rpc/ingest_cafe_v3` with the publishable `apikey`, JSON content type, and body `{"envelope":{...},"device_token":"..."}`. Both routes execute the same transaction. A success response contains `session_id`, the number of newly `accepted` records and the number of identical `duplicates`. A conflict returns HTTP 409 and rolls back the whole batch. Preserve that batch for diagnosis.
+
+Every record in a session has a positive sequence and carries all twelve confirmed counts. Use a JSON null plus an availability reason for each unavailable field. `observed_at` is the source time, `produced_at` is the Pi wall clock, and `received_at` is assigned in PostgreSQL. The first accepted record in a newer run or segment can advance the live view. Delayed records remain in history. The site row's `version` increases only when its displayed state advances.
+
+After authentication, fetch and subscribe to `public.cafe_live_state` for the selected site ID. On subscription or reconnection, refetch the state and apply only higher versions. Use `produced_at` to distinguish delayed replay uploads from new readings, and `received_at` to show when the database received the displayed state.
+
+## Database checks
+
+Run `supabase/tests/cafe_live.sql` with an administrator connection to a disposable migrated database. The script exercises the actual `anon` and `authenticated` roles, two clip baselines, retries, conflicts, delayed events, terminal state, and site isolation. The test transaction rolls back.

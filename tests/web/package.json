@@ -1,0 +1,6 @@
+{
+  "name": "baseeredgeai-web-tests",
+  "private": true,
+  "scripts": { "test": "node --test live-dashboard.test.cjs" },
+  "devDependencies": { "playwright-core": "1.65.2" }
+}

@@ -1,0 +1,3 @@
+[functions.ingest-occupancy]
+# The SQL transaction verifies the device-scoped credential on every request.
+verify_jwt = false

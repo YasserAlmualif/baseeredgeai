@@ -1,0 +1,149 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createServer } = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+const fixtures = require('../fixtures/cafe-live-v3.json');
+
+const root = path.resolve(__dirname, '../..');
+const user = {
+  id: '20d41ad1-9a20-4ae6-96fc-06a4f453c8d6', email: 'viewer@example.invalid',
+  aud: 'authenticated', role: 'authenticated', app_metadata: {provider: 'email'},
+  user_metadata: {}, identities: [], created_at: '2026-10-01T00:00:00Z'
+};
+
+function localServer() {
+  return createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const file = path.resolve(root, '.' + url.pathname);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404).end();
+      return;
+    }
+    const types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.jpg': 'image/jpeg'};
+    res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'text/plain'});
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+function currentState(clip, version, overrides) {
+  const {records, ...segment} = fixtures.find(f => f.clip_id === clip);
+  return {...segment, ...records[0], version, status: 'running',
+    produced_at: new Date().toISOString(), received_at: new Date().toISOString(), ...overrides};
+}
+
+function tokenResponse() {
+  const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const header = b64({alg: 'HS256', typ: 'JWT'});
+  const payload = b64({sub: user.id, exp: Math.floor(Date.now()/1000) + 3600, role: user.role, aud: user.aud});
+  return {access_token: [header, payload, Buffer.alloc(32).toString('base64url')].join('.'),
+    refresh_token: 'local-fixture', token_type: 'bearer', expires_in: 3600, user};
+}
+
+async function contains(page, selector, expected) {
+  await page.waitForFunction(([sel, text]) => document.querySelector(sel)?.textContent.includes(text),
+    [selector, expected], {timeout: 8000});
+}
+
+test('authenticated live dashboard, ordered Realtime updates, fallback and previous views', async t => {
+  const server = localServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const base = 'http://127.0.0.1:' + server.address().port;
+
+  let member = false;
+  let row = currentState(3, 1);
+  let reads = 0;
+  let publish;
+  // Only the local test server and intercepted Supabase routes are allowed.
+  await page.route('**/*', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin === base) return route.continue();
+    assert.equal(url.origin, 'https://dvaldagcmheqhzkrzozv.supabase.co');
+    const headers = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
+      'access-control-allow-methods': '*', 'content-type': 'application/json'};
+    let json;
+    if (req.method() === 'OPTIONS') json = null;
+    else if (url.pathname === '/auth/v1/token') json = tokenResponse();
+    else if (url.pathname === '/auth/v1/user') json = user;
+    else if (url.pathname === '/auth/v1/logout') json = {};
+    else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
+    else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
+    else throw new Error('Unexpected endpoint ' + url.pathname);
+    await route.fulfill({status: 200, headers, body: JSON.stringify(json)});
+  });
+  await page.routeWebSocket('**/*', socket => {
+    socket.onMessage(message => {
+      const [join, ref, topic, event, payload] = JSON.parse(String(message));
+      if (event !== 'phx_join') return;
+      const subscribed = payload.config.postgres_changes.map(filter => ({...filter, id: 1}));
+      assert.equal(subscribed[0].filter, 'site_id=eq.cafe-demo');
+      socket.send(JSON.stringify([join, ref, topic, 'phx_reply', {status: 'ok', response: {postgres_changes: subscribed}}]));
+      publish = newRow => {
+        const data = {schema: 'public', table: 'cafe_live_state', type: 'UPDATE', columns: [],
+          record: newRow, old_record: {}, commit_timestamp: newRow.received_at};
+        socket.send(JSON.stringify([join, null, topic, 'postgres_changes', {ids: [1], data}]));
+      };
+    });
+  });
+
+  await page.goto(base + '/dashboard.html#live');
+  await page.locator('#liveLogin').waitFor({state: 'visible'});
+  await page.fill('#liveEmail', user.email);
+  await page.fill('#livePassword', 'fixture');
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click();
+  await contains(page, '#liveNotice', 'needs viewer access');
+  assert.equal(reads, 0);
+  member = true;
+  await page.getByRole('button', {name: 'Try again'}).click();
+  await contains(page, '#liveRoom', '12');
+  await contains(page, '#liveCondition', 'Up to date');
+  assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+Out of view/);
+  assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
+  assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+4/);
+  await page.setViewportSize({width: 375, height: 800});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  // Wait for the subscribed callback's catch-up read before exercising the WebSocket alone.
+  await page.waitForFunction(() => performance.getEntriesByType('resource')
+    .filter(x => x.name.includes('/rest/v1/cafe_live_state')).length >= 2);
+  row = currentState(200, 3, {produced_at: new Date(Date.now() - 45000).toISOString()});
+  publish(row);
+  await contains(page, '#liveClip', 'Clip 200');
+  await contains(page, '#liveCondition', 'Updates delayed');
+  assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+1/);
+  assert.match(await page.locator('#liveGroups').innerText(), /Outside all zones · estimate\s+1/);
+
+  // A lagging snapshot cannot rewind the row delivered by Realtime.
+  row = currentState(3, 2);
+  const nextRead = page.waitForResponse(r => r.url().includes('/rest/v1/cafe_live_state'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await nextRead;
+  assert.match(await page.locator('#liveClip').innerText(), /Clip 200/);
+  row = currentState(200, 4, {status: 'finished'});
+  // No socket update here. The normal fallback poll must discover the final state.
+  await page.waitForFunction(() => document.getElementById('liveCondition').textContent === 'Finished',
+    undefined, {timeout: 15000});
+  await page.reload();
+  await contains(page, '#liveCondition', 'Finished');
+  assert.equal(await page.locator('#liveBtn').getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await page.locator('#liveLogin').waitFor({state: 'visible'});
+  assert.equal(await page.locator('#liveReading').isVisible(), false);
+  assert.equal(await page.locator('#liveRoom').textContent(), '');
+  await page.getByRole('button', {name: 'Daily', exact: true}).click();
+  await page.getByRole('button', {name: 'Play replay'}).click();
+  await contains(page, '#play', 'Pause');
+  for (const name of ['Weekly', 'History']) {
+    await page.getByRole('button', {name, exact: true}).click();
+    await page.locator('#' + name.toLowerCase() + 'View').waitFor({state: 'visible'});
+  }
+  assert.deepEqual(errors, []);
+});
