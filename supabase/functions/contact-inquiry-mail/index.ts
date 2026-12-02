@@ -1,7 +1,6 @@
 import nodemailer from "npm:nodemailer@10.6.2";
 
 const mailbox = "harante@baseeredgeai.tech";
-const team = new Set([mailbox, "yali@baseeredgeai.tech", "yhasan@baseeredgeai.tech"]);
 
 type Delivery = {
   inquiry_id: string;
@@ -25,13 +24,13 @@ async function rpc(name: string, body: Record<string, unknown>) {
 }
 
 function inquiryMessage(row: Delivery) {
-  if (!team.has(row.recipient)) throw new Error("Unknown team mailbox");
+  if (row.recipient !== mailbox) throw new Error("Unknown contact mailbox");
   // Only a single ordinary mailbox goes in the Reply-To header. Preserve the
   // original visitor input in plain text even when it contains address syntax.
   const simpleAddress = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
   return {
     from: { name: "Baseer Edge AI", address: mailbox },
-    to: { address: row.recipient, name: "" },
+    to: { address: mailbox, name: "" },
     replyTo: simpleAddress.test(row.reply_email) ? { address: row.reply_email, name: "" } : undefined,
     subject: "Website contact inquiry #" + row.inquiry_id,
     messageId: "<inquiry-" + row.inquiry_id + "-" + row.recipient + ">",

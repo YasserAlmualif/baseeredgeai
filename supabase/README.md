@@ -2,9 +2,9 @@
 
 ## Contact form email
 
-The existing `submit_cafe_inquiry` form RPC saves the inquiry and queues one email for each of the three team mailboxes in the same transaction. The private worker sends plain text through Namecheap as `harante@baseeredgeai.tech` and uses the visitor’s email for replies. New submissions enter the queue immediately. The scheduler checks for pending deliveries every minute.
+The existing `submit_cafe_inquiry` form RPC saves the inquiry and queues one email to `harante@baseeredgeai.tech` in the same transaction. The private worker sends plain text through Namecheap using the same mailbox and sets the visitor’s email for replies. The scheduler checks for pending deliveries every minute. The mailbox owner can forward these inquiries manually or use a Namecheap filter matching the subject prefix `Website contact inquiry #`.
 
-Set the sender mailbox’s SMTP password as the Supabase Edge Function secret `CONTACT_SMTP_PASSWORD`. The scheduler’s random dispatch credential is stored in the database Vault as `contact_mail_dispatch_token` and in Edge Function secrets as `CONTACT_MAIL_DISPATCH_TOKEN`. Keep these credentials on the server.
+Set the mailbox’s Namecheap mail app password as the Supabase Edge Function secret `CONTACT_SMTP_PASSWORD`. The function reads it at runtime. The database stores a separate random dispatch credential in Vault as `contact_mail_dispatch_token`, shared with the worker via the Edge Function secret `CONTACT_MAIL_DISPATCH_TOKEN`.
 
 The `contact_mail_private.deliveries` table tracks each recipient separately. `accepted_at` records Namecheap’s SMTP acceptance. Pending deliveries retry with backoff. An authorized POST to `contact-inquiry-mail?check=smtp` with the dispatch token in `X-Dispatch-Token` verifies connectivity and mailbox authentication without sending a message. The transaction in `supabase/tests/contact_email.sql` checks queue creation, permissions, leases and retries, then rolls back.
 
