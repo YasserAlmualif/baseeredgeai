@@ -22,7 +22,7 @@ const bahrainTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'medium'
 });
 const byId = id => document.getElementById(id);
-const view = byId('liveView');
+const view = byId('live-replayView');
 const login = byId('liveLogin');
 const notice = byId('liveNotice');
 const signOut = byId('liveSignOut');
@@ -148,7 +148,7 @@ async function fetchState(w) {
       w.version = 0;
       byId('liveReading').hidden = true;
       notice.textContent = data ? 'The current run uses an unsupported source.'
-        : 'No live run is available to this account at this site.';
+        : 'Waiting for the operator to start a café replay.';
     }
   } catch {
     if (w === watch) notice.textContent = w.row

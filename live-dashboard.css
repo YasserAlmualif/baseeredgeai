@@ -1,4 +1,5 @@
-#liveView { margin-top: 18px; }
+#liveView, #live-replayView { margin-top: 18px; }
+#liveView .card h3 { margin: 0 0 4px; }
 .live-heading, .live-fields, .live-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .live-heading { justify-content: space-between; margin-bottom: 16px; }
 .live-heading h2 { font: 500 30px/1.2 Georgia, serif; margin: 0 0 4px; }

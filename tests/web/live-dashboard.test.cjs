@@ -95,6 +95,10 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   });
 
   await page.goto(base + '/dashboard.html#live');
+  await page.getByRole('heading', {name: 'No café cameras connected'}).waitFor();
+  assert.equal(await page.locator('#liveReading').isVisible(), false);
+  assert.equal(reads, 0);
+  await page.getByRole('link', {name: 'Live Replay'}).click();
   await page.locator('#liveLogin').waitFor({state: 'visible'});
   await page.fill('#liveEmail', user.email);
   await page.fill('#livePassword', 'fixture');
@@ -142,7 +146,12 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     undefined, {timeout: 15000});
   await page.reload();
   await contains(page, '#liveCondition', 'Finished');
-  assert.equal(await page.locator('#liveBtn').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#live-replayBtn').getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', {name: 'Live', exact: true}).click();
+  await page.getByRole('heading', {name: 'No café cameras connected'}).waitFor();
+  assert.equal(await page.locator('#liveReading').isVisible(), false);
+  await page.getByRole('button', {name: 'Live Replay', exact: true}).click();
+  await contains(page, '#liveCondition', 'Finished');
   await page.getByRole('button', {name: 'Sign out'}).click();
   await page.locator('#liveLogin').waitFor({state: 'visible'});
   assert.equal(await page.locator('#liveReading').isVisible(), false);
