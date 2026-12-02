@@ -114,6 +114,15 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   // Wait for the subscribed callback's catch-up read before exercising the WebSocket alone.
   await page.waitForFunction(() => performance.getEntriesByType('resource')
     .filter(x => x.name.includes('/rest/v1/cafe_live_state')).length >= 2);
+  row = currentState(3, 2);
+  for (const area of ['room_visible', 'table1']) {
+    row.counts = {...row.counts, [area]: null};
+    row.availability = {...row.availability, [area]: 'missing_frame'};
+  }
+  publish(row);
+  await contains(page, '#liveRoom', '—');
+  assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+—/);
+  assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
   row = currentState(200, 3, {produced_at: new Date(Date.now() - 45000).toISOString()});
   publish(row);
   await contains(page, '#liveClip', 'Clip 200');

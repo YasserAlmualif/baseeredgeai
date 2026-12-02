@@ -14,7 +14,7 @@ const fieldGroups = [
 ];
 const reasons = {
   out_of_view: 'Out of view',
-  missing_frame: 'Missing frame',
+  missing_frame: '—',
   unavailable_estimate: 'Estimate unavailable'
 };
 const lifecycle = { running: 'Running', finished: 'Finished', stopped: 'Stopped', failed: 'Failed' };
