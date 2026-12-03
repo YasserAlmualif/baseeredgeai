@@ -54,6 +54,7 @@ let client;
 let viewerId = null;
 let watch = null;
 let active = false;
+let physical = false;
 let initializing = false;
 
 function loadSdk() {
@@ -127,7 +128,56 @@ function applyRow(w, row) {
   notice.textContent = '';
 }
 
+function physicalStamp(row) {
+  const stale = Date.now() - Date.parse(row.observed_at) > STALE_AFTER_MS;
+  const condition = row.status === 'running' ? (stale ? 'Updates delayed' : 'Live') : lifecycle[row.status] || row.status;
+  byId('physicalStamp').textContent = condition + ' · Pi reading ' + time(row.observed_at) + ' · received ' + time(row.received_at);
+}
+
+async function fetchPhysical(w) {
+  if (watch !== w || w.reading) return;
+  w.reading = true;
+  try {
+    const {data,error} = await client.from('physical_camera_state')
+      .select('cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id','pi5-01').maybeSingle();
+    if (watch !== w) return;
+    if (error) throw error;
+    const groups = byId('physicalGroups');
+    groups.replaceChildren();
+    w.row = data;
+    if (!data) {
+      byId('physicalStamp').textContent = '';
+      notice.textContent = 'Waiting for a calibrated camera reading.';
+      return;
+    }
+    physicalStamp(data);
+    notice.textContent = '';
+    for (const [id, camera] of Object.entries(data.cameras)) {
+      const card = document.createElement('section');
+      card.className = 'card';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Camera ' + id;
+      const list = document.createElement('dl');
+      list.className = 'live-metrics';
+      for (const [label,value] of [['Visible people',camera.visible], ...Object.entries(camera.zones)]) {
+        const item = document.createElement('div');
+        const name = document.createElement('dt');
+        name.textContent = label.replaceAll('_',' ');
+        const count = document.createElement('dd');
+        count.textContent = value ?? 'Unavailable';
+        item.append(name,count);
+        list.append(item);
+      }
+      card.append(heading,list);
+      groups.append(card);
+    }
+  } catch {
+    if (watch === w) notice.textContent = 'Camera readings could not refresh. Reconnecting…';
+  } finally { w.reading = false; }
+}
+
 async function fetchState(w) {
+  if (w.physical) return fetchPhysical(w);
   if (w !== watch) return;
   if (w.reading) {
     w.readAgain = true;
@@ -172,11 +222,13 @@ function stopWatch() {
     if (old.channel) void client.removeChannel(old.channel);
   }
   byId('liveReading').hidden = true;
+  byId('physicalGroups').replaceChildren();
+  byId('physicalStamp').textContent='';
 }
 
 async function startWatch(id) {
   stopWatch();
-  const w = {row: null, version: 0, reading: false};
+  const w = {row: null, version: 0, reading: false, physical};
   watch = w;
   notice.textContent = 'Checking site access…';
   retry.hidden = true;
@@ -191,6 +243,12 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
+    if (w.physical) {
+      w.poll = setInterval(() => void fetchPhysical(w), POLL_MS);
+      w.tick = setInterval(() => { if (w.row) physicalStamp(w.row); },1000);
+      void fetchPhysical(w);
+      return;
+    }
     w.channel = client.channel('cafe-live-' + crypto.randomUUID())
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'cafe_live_state', filter: 'site_id=eq.' + SITE
@@ -260,8 +318,15 @@ async function activate() {
 }
 
 function viewChanged() {
-  if (active === !view.hidden) return;
-  active = !view.hidden;
+  const nextPhysical = !byId('liveView').hidden;
+  const nextActive = nextPhysical || !view.hidden;
+  if (active === nextActive && physical === nextPhysical) return;
+  stopWatch();
+  physical = nextPhysical;
+  active = nextActive;
+  const slot = byId(physical ? 'physicalAccess' : 'replayAccess');
+  slot.append(login, notice, retry);
+  (physical ? byId('physicalHeading') : view.querySelector('.live-heading')).append(signOut);
   if (active) void activate();
   else {
     stopWatch();

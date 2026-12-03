@@ -76,6 +76,10 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/auth/v1/logout') json = {};
     else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
     else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
+    else if (url.pathname === '/rest/v1/physical_camera_state') {
+      json = [{status:'running',observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
+        cameras:{'2':{visible:4,zones:{barista:1,side_counter:2}}}}];
+    }
     else throw new Error('Unexpected endpoint ' + url.pathname);
     await route.fulfill({status: 200, headers, body: JSON.stringify(json)});
   });
@@ -95,10 +99,10 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   });
 
   await page.goto(base + '/dashboard.html#live');
-  await page.getByRole('heading', {name: 'No café cameras connected'}).waitFor();
+  await page.getByRole('heading', {name: 'Live cameras'}).waitFor();
   assert.equal(await page.locator('#liveReading').isVisible(), false);
   assert.equal(reads, 0);
-  await page.getByRole('link', {name: 'Live Replay'}).click();
+  await page.getByRole('button', {name: 'Live Replay',exact:true}).click();
   await page.locator('#liveLogin').waitFor({state: 'visible'});
   await page.fill('#liveEmail', user.email);
   await page.fill('#livePassword', 'fixture');
@@ -152,7 +156,8 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await contains(page, '#liveCondition', 'Finished');
   assert.equal(await page.locator('#live-replayBtn').getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', {name: 'Live', exact: true}).click();
-  await page.getByRole('heading', {name: 'No café cameras connected'}).waitFor();
+  await contains(page,'#physicalGroups','side counter');
+  assert.match(await page.locator('#physicalGroups').innerText(), /Visible people\s+4/);
   assert.equal(await page.locator('#liveReading').isVisible(), false);
   await page.getByRole('button', {name: 'Live Replay', exact: true}).click();
   await contains(page, '#liveCondition', 'Finished');

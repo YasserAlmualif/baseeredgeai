@@ -84,15 +84,17 @@
 <h3 id="historyStamp"></h3><div class="historyMetrics"><div><span>Empty tables</span><strong id="historyEmpty"></strong></div><div><span>People at the counter</span><strong id="historyCounter"></strong></div></div>
 <h3>People at each table</h3><div id="historyTables" class="tables"></div></div></div></section>
 <section id="liveView" hidden aria-labelledby="cameraTitle">
-  <div class="live-heading"><h2 id="cameraTitle">Live</h2></div>
-  <div class="card"><h3>No café cameras connected</h3><p class="sub">For counts from the recorded café dataset, open <a href="#live-replay">Live Replay</a>.</p></div>
+  <div class="live-heading" id="physicalHeading"><h2 id="cameraTitle">Live cameras</h2></div>
+  <div id="physicalAccess"></div>
+  <p id="physicalStamp" class="sub" role="status"></p>
+  <div id="physicalGroups" class="live-groups"></div>
 </section>
 <section id="live-replayView" hidden aria-labelledby="liveTitle">
   <div class="live-heading">
     <div><h2 id="liveTitle">Live Replay</h2><p class="sub">Café Dataset Loop · Four cameras processed by the operator’s Raspberry Pi</p></div>
     <button type="button" id="liveSignOut" class="inspect" hidden>Sign out</button>
   </div>
-  <form id="liveLogin" class="card live-login" hidden>
+  <div id="replayAccess"><form id="liveLogin" class="card live-login" hidden>
     <h3>Viewer sign-in</h3>
     <div class="live-fields">
       <label>Email<input type="email" id="liveEmail" autocomplete="username" required></label>
@@ -101,7 +103,7 @@
     </div>
   </form>
   <p id="liveNotice" role="status" class="sub"></p>
-  <button id="liveRetry" type="button" class="inspect" hidden>Try again</button>
+  <button id="liveRetry" type="button" class="inspect" hidden>Try again</button></div>
   <div id="liveReading" hidden>
     <section class="live-summary card">
       <div><p class="sub">People visible · Camera 1</p><strong id="liveRoom"></strong></div>
