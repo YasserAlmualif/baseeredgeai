@@ -60,6 +60,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   let member = false;
   let row = currentState(3, 1);
   let reads = 0;
+  let eventReads = 0;
   let publish;
   // Only the local test server and intercepted Supabase routes are allowed.
   await page.route('**/*', async route => {
@@ -76,6 +77,13 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/auth/v1/logout') json = {};
     else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
     else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
+    else if (url.pathname === '/rest/v1/rpc/recent_physical_doorway_events') {
+      assert.equal(member,true);
+      assert.deepEqual(req.postDataJSON(), {p_site_id:'cafe-demo',p_device_id:'pi5-01'});
+      eventReads++;
+      json = [{window_start:'2026-12-05T16:05:11Z',window_end:'2026-12-05T16:05:21Z',
+        camera_id:1,entered:2,exited:1}];
+    }
     else if (url.pathname === '/rest/v1/physical_camera_state') {
       json = [{shop:{total:7,raw_total:4,missing:[4],hold_seconds:2},
         status:'running',observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
@@ -112,12 +120,16 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await contains(page, '#liveNotice', 'needs viewer access');
   assert.equal(reads, 0);
   member = true;
+  assert.equal(eventReads,0);
   await page.getByRole('button', {name: 'Try again'}).click();
   await contains(page, '#physicalTotal', '7');
   assert.ok(await page.locator('#physicalShop').isVisible());
   const cameraOne = page.locator('#physicalGroups section').filter({has:page.getByRole('heading',{name:'Camera 1',exact:true})});
   assert.match(await cameraOne.innerText(), /Visible people\s+0/);
   assert.ok(await cameraOne.isVisible());
+  await contains(page, '#doorwayEventsList','2 people entered · 1 person exited');
+  assert.match(await page.locator('#doorwayEventsList').innerText(), /19:05:11.*19:05:21/);
+  assert.ok(await page.locator('#live-replayView #doorwayEvents').isVisible());
   assert.match(await page.locator('#physicalGroups').innerText(), /Camera 4\s+Visible people\s+Unavailable/);
   assert.equal(await page.locator('#live-replayView #liveReading').count(),0);
   assert.equal(await page.getByRole('heading',{name:'Recorded café replay'}).count(),0);
@@ -169,8 +181,10 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await page.reload();
   await contains(page, '#liveCondition', 'Finished');
   assert.ok(await page.locator('#operator-replayView').isVisible());
+  assert.equal(await page.locator('#doorwayEvents').isVisible(),false);
   await page.getByRole('button', {name: 'Live', exact: true}).click();
   await contains(page,'#physicalGroups','side counter');
+  await contains(page,'#liveView #doorwayEventsList','2 people entered');
   await contains(page,'#physicalTotal','7');
   assert.match(await page.locator('#physicalGroups').innerText(), /Visible people\s+4/);
   assert.equal(await page.locator('#liveReading').isVisible(), false);
@@ -183,6 +197,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.equal(await page.locator('#liveRoom').textContent(), '');
   assert.equal(await page.locator('#physicalShop').isVisible(), false);
   assert.equal(await page.locator('#physicalGroups section').count(),0);
+  assert.equal(await page.locator('#doorwayEventsList li').count(),0);
   await page.getByRole('button', {name: 'Daily', exact: true}).click();
   await page.getByRole('button', {name: 'Play replay'}).click();
   await contains(page, '#play', 'Pause');

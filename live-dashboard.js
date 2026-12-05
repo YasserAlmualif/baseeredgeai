@@ -1,6 +1,7 @@
 const PROJECT_URL = 'https://dvaldagcmheqhzkrzozv.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_H3RKxEcCYxrIcq_WiuChhw_XW-aLYVl';
 const SITE = 'cafe-demo';
+const DEVICE = 'pi5-01';
 const STALE_AFTER_MS = 30_000;
 const POLL_MS = 10_000;
 
@@ -133,14 +134,57 @@ function physicalStamp(row) {
   byId('physicalStamp').textContent = condition + ' · Pi reading ' + time(row.observed_at) + ' · received ' + time(row.received_at);
 }
 
+async function refreshDoorwayEvents(w, row) {
+  const counters = Object.entries(row?.cameras ?? {}).map(([id, camera]) =>
+    [id, camera.revision, camera.zones.entered, camera.zones.exited]);
+  const key = JSON.stringify([row?.run_id, counters]);
+  // Recheck quiet periods for late uploads and events aging out of the 24-hour window.
+  if (w.eventsLoading || (key === w.eventsKey && Date.now() - w.eventsChecked < 60_000)) return;
+  w.eventsLoading = true;
+  byId('doorwayEvents').hidden = false;
+  const status = byId('doorwayEventsStatus');
+  if (!w.eventsChecked) status.textContent = 'Loading doorway activity…';
+  try {
+    const {data, error} = await client.rpc('recent_physical_doorway_events',
+      {p_site_id: SITE, p_device_id: DEVICE});
+    if (watch !== w) return;
+    if (error) throw error;
+    const items = data.map(event => {
+      const item = document.createElement('li');
+      const activity = document.createElement('strong');
+      const actions = [];
+      for (const direction of ['entered', 'exited']) {
+        const count = event[direction];
+        if (count > 0) actions.push(count + (count === 1 ? ' person ' : ' people ') + direction);
+      }
+      activity.textContent = actions.join(' · ');
+      const detail = document.createElement('span');
+      detail.className = 'sub';
+      detail.textContent = 'Camera ' + event.camera_id + ' · ' +
+        bahrainTime.formatRange(new Date(event.window_start), new Date(event.window_end));
+      item.append(activity, detail);
+      return item;
+    });
+    byId('doorwayEventsList').replaceChildren(...items);
+    status.textContent = items.length ? '' : 'No doorway crossings recorded in the past 24 hours.';
+    w.eventsKey = key;
+    w.eventsChecked = Date.now();
+  } catch {
+    if (watch === w) status.textContent = 'Doorway activity could not refresh. Retrying…';
+  } finally {
+    w.eventsLoading = false;
+  }
+}
+
 async function fetchPhysical(w) {
   if (watch !== w || w.physicalReading) return;
   w.physicalReading = true;
   try {
     const {data,error} = await client.from('physical_camera_state')
-      .select('shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id','pi5-01').maybeSingle();
+      .select('run_id,shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id',DEVICE).maybeSingle();
     if (watch !== w) return;
     if (error) throw error;
+    void refreshDoorwayEvents(w, data);
     const groups = byId('physicalGroups');
     const message = byId('physicalNotice');
     groups.replaceChildren();
@@ -238,6 +282,9 @@ function stopWatch() {
   }
   byId('liveReading').hidden = true;
   byId('physicalGroups').replaceChildren();
+  byId('doorwayEvents').hidden = true;
+  byId('doorwayEventsStatus').textContent = '';
+  byId('doorwayEventsList').replaceChildren();
   byId('physicalNotice').hidden = true;
   byId('physicalShop').hidden = true;
   byId('physicalTotal').textContent = '—';

@@ -15,6 +15,12 @@
 .live-summary { justify-content: space-between; gap: 18px 32px; }
 #liveRoom { color: #204f91; font-size: clamp(30px, 5vw, 48px); }
 #physicalShop { margin: 12px 0; }
+#doorwayEvents { margin-top: 16px; }
+#doorwayEvents h3 { margin: 0 0 4px; }
+#doorwayEventsStatus:not(:empty) { margin-top: 10px; }
+#doorwayEventsList { margin: 0; padding: 0; list-style: none; }
+#doorwayEventsList li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid #e7ecf1; }
+#doorwayEventsList li:first-child { margin-top: 12px; }
 #physicalTotal { color: #204f91; font-size: clamp(30px, 5vw, 48px); }
 .live-summary h3 { font-size: 20px; margin-bottom: 4px; }
 #liveCondition { color: #275b4b; font-weight: 650; }
