@@ -22,7 +22,7 @@ const bahrainTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'medium'
 });
 const byId = id => document.getElementById(id);
-const view = byId('live-replayView');
+const recordedView = byId('operator-replayView');
 const login = byId('liveLogin');
 const notice = byId('liveNotice');
 const signOut = byId('liveSignOut');
@@ -53,8 +53,7 @@ let sdk;
 let client;
 let viewerId = null;
 let watch = null;
-let active = false;
-let physical = false;
+let activeView = null;
 let initializing = false;
 
 function loadSdk() {
@@ -235,7 +234,6 @@ function stopWatch() {
     watch = null;
     clearInterval(old.poll);
     clearInterval(old.tick);
-    clearInterval(old.physicalPoll);
     if (old.channel) void client.removeChannel(old.channel);
   }
   byId('liveReading').hidden = true;
@@ -249,7 +247,7 @@ function stopWatch() {
 
 async function startWatch(id) {
   stopWatch();
-  const w = {row: null, version: 0, reading: false, physical};
+  const w = {row: null, version: 0, reading: false, physical: activeView !== recordedView};
   watch = w;
   notice.textContent = 'Checking site access…';
   retry.hidden = true;
@@ -264,8 +262,8 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
-    w.physicalPoll = setInterval(() => void fetchPhysical(w), POLL_MS);
-    void fetchPhysical(w);
+    w.poll = setInterval(() => void fetchState(w), POLL_MS);
+    void fetchState(w);
     w.tick = setInterval(() => {
       if (w.physicalRow) physicalStamp(w.physicalRow);
       if (!w.physical && w.row) showCondition(w.row);
@@ -283,8 +281,6 @@ async function startWatch(id) {
     w.channel.subscribe(state => {
       if (state === 'SUBSCRIBED') void fetchState(w);
     });
-    w.poll = setInterval(() => void fetchState(w), POLL_MS);
-    void fetchState(w);
   } catch {
     if (watch === w) {
       notice.textContent = 'Could not check site access. Check your connection and try again.';
@@ -304,7 +300,7 @@ function displaySession(id) {
     }
     for (const value of fields.values()) value.textContent = '';
   }
-  if (!active) return;
+  if (!activeView) return;
   retry.hidden = true;
   login.hidden = Boolean(id);
   signOut.hidden = !id;
@@ -331,7 +327,7 @@ async function activate() {
       if (id !== viewerId || event === 'INITIAL_SESSION') setTimeout(() => displaySession(id), 0);
     });
   } catch {
-    if (active) {
+    if (activeView) {
       notice.textContent = 'Could not load viewer sign-in. Check your connection and try again.';
       retry.hidden = false;
     }
@@ -341,28 +337,26 @@ async function activate() {
 }
 
 function viewChanged() {
-  const nextPhysical = !byId('liveView').hidden;
-  const nextActive = nextPhysical || !view.hidden;
-  if (active === nextActive && physical === nextPhysical) return;
+  const next = [byId('liveView'), byId('live-replayView'), recordedView].find(section => !section.hidden) || null;
+  if (activeView === next) return;
   stopWatch();
-  physical = nextPhysical;
-  active = nextActive;
-  const slot = byId(physical ? 'physicalAccess' : 'replayAccess');
-  slot.append(login, notice, retry);
-  slot.after(byId('physicalReadings'));
-  (physical ? byId('physicalHeading') : view.querySelector('.live-heading')).append(signOut);
-  if (active) void activate();
-  else {
-    stopWatch();
+  activeView = next;
+  if (!activeView) {
     byId('livePassword').value = '';
+    return;
   }
+  const slot = activeView.querySelector('[id$="Access"]');
+  slot.append(login, notice, retry);
+  if (activeView !== recordedView) slot.after(byId('physicalReadings'));
+  activeView.querySelector('.live-heading').append(signOut);
+  void activate();
 }
 document.addEventListener('dashboardviewchange', viewChanged);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && watch?.channel) void fetchState(watch);
+  if (!document.hidden && watch?.poll) void fetchState(watch);
 });
 window.addEventListener('online', () => {
-  if (active && viewerId) void startWatch(viewerId);
+  if (activeView && viewerId) void startWatch(viewerId);
 });
 retry.addEventListener('click', () => {
   retry.hidden = true;

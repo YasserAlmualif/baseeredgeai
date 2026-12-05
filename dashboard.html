@@ -112,8 +112,11 @@
   </form>
   <p id="liveNotice" role="status" class="sub"></p>
   <button id="liveRetry" type="button" class="inspect" hidden>Try again</button></div>
+</section>
+<section id="operator-replayView" hidden aria-labelledby="operatorReplayTitle">
+  <div class="live-heading"><h2 id="operatorReplayTitle">Recorded café replay</h2></div>
+  <div id="operatorReplayAccess"></div>
   <div id="liveReading" hidden>
-    <h2>Recorded café replay</h2>
     <section class="live-summary card">
       <div><p class="sub">People visible in recording · Camera 1</p><strong id="liveRoom"></strong></div>
       <div class="live-run">
@@ -133,7 +136,7 @@
     </dl></details>
   </div>
 </section></main>
-<script type="module" src="live-dashboard.js?v=5"></script>
+<script type="module" src="live-dashboard.js?v=6"></script>
 <script src="cafe-replay-data.js"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -220,7 +223,8 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 const dashboardViews = ['daily', 'weekly', 'history', 'live', 'live-replay'];
 function showDashboardView(view) {
-  if (!dashboardViews.includes(view)) view = 'daily';
+  el('operator-replayView').hidden = view !== 'operator-replay';
+  if (view !== 'operator-replay' && !dashboardViews.includes(view)) view = 'daily';
   if (view !== 'daily') pause();
   if (view === 'weekly') renderWeek();
   for (const name of dashboardViews) {
