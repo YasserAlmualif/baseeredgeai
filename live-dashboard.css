@@ -14,6 +14,8 @@
 #liveNotice:empty { margin: 0; }
 .live-summary { justify-content: space-between; gap: 18px 32px; }
 #liveRoom { color: #204f91; font-size: clamp(30px, 5vw, 48px); }
+#physicalShop { margin: 12px 0; }
+#physicalTotal { color: #204f91; font-size: clamp(30px, 5vw, 48px); }
 .live-summary h3 { font-size: 20px; margin-bottom: 4px; }
 #liveCondition { color: #275b4b; font-weight: 650; }
 #liveCondition[data-tone="attention"] { color: #864309; }

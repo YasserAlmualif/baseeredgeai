@@ -135,22 +135,32 @@ function physicalStamp(row) {
 }
 
 async function fetchPhysical(w) {
-  if (watch !== w || w.reading) return;
-  w.reading = true;
+  if (watch !== w || w.physicalReading) return;
+  w.physicalReading = true;
   try {
     const {data,error} = await client.from('physical_camera_state')
-      .select('cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id','pi5-01').maybeSingle();
+      .select('shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id','pi5-01').maybeSingle();
     if (watch !== w) return;
     if (error) throw error;
     const groups = byId('physicalGroups');
     groups.replaceChildren();
-    w.row = data;
+    w.physicalRow = data;
+    byId('physicalShop').hidden = !data;
     if (!data) {
       byId('physicalStamp').textContent = '';
-      notice.textContent = 'Waiting for a calibrated camera reading.';
+      if (w.physical) notice.textContent = 'Waiting for a calibrated camera reading.';
       return;
     }
+    const shop = data.shop;
+    byId('physicalTotal').textContent = shop?.total ?? '—';
+    let coverage = shop ? '2-second hold' : 'Awaiting a confirmed shop total';
+    if (shop?.missing?.length) {
+      const cameras = shop.missing.map(c => 'Camera ' + c).join(', ');
+      coverage += ' · ' + (shop.total == null ? 'Unavailable' : 'Partial count') + ' · ' + cameras + ' unavailable';
+    }
+    byId('shopCoverage').textContent = coverage;
     physicalStamp(data);
+    if (!w.physical) return;
     notice.textContent = '';
     for (const [id, camera] of Object.entries(data.cameras)) {
       const card = document.createElement('section');
@@ -172,8 +182,8 @@ async function fetchPhysical(w) {
       groups.append(card);
     }
   } catch {
-    if (watch === w) notice.textContent = 'Camera readings could not refresh. Reconnecting…';
-  } finally { w.reading = false; }
+    if (watch === w && w.physical) notice.textContent = 'Camera readings could not refresh. Reconnecting…';
+  } finally { w.physicalReading = false; }
 }
 
 async function fetchState(w) {
@@ -219,10 +229,14 @@ function stopWatch() {
     watch = null;
     clearInterval(old.poll);
     clearInterval(old.tick);
+    clearInterval(old.physicalPoll);
     if (old.channel) void client.removeChannel(old.channel);
   }
   byId('liveReading').hidden = true;
   byId('physicalGroups').replaceChildren();
+  byId('physicalShop').hidden = true;
+  byId('physicalTotal').textContent = '—';
+  byId('shopCoverage').textContent = '';
   byId('physicalStamp').textContent='';
 }
 
@@ -243,10 +257,13 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
+    w.physicalPoll = setInterval(() => void fetchPhysical(w), POLL_MS);
+    void fetchPhysical(w);
+    w.tick = setInterval(() => {
+      if (w.physicalRow) physicalStamp(w.physicalRow);
+      if (!w.physical && w.row) showCondition(w.row);
+    }, 1000);
     if (w.physical) {
-      w.poll = setInterval(() => void fetchPhysical(w), POLL_MS);
-      w.tick = setInterval(() => { if (w.row) physicalStamp(w.row); },1000);
-      void fetchPhysical(w);
       return;
     }
     w.channel = client.channel('cafe-live-' + crypto.randomUUID())
@@ -260,7 +277,6 @@ async function startWatch(id) {
       if (state === 'SUBSCRIBED') void fetchState(w);
     });
     w.poll = setInterval(() => void fetchState(w), POLL_MS);
-    w.tick = setInterval(() => { if (w.row) showCondition(w.row); }, 1000);
     void fetchState(w);
   } catch {
     if (watch === w) {
@@ -326,6 +342,7 @@ function viewChanged() {
   active = nextActive;
   const slot = byId(physical ? 'physicalAccess' : 'replayAccess');
   slot.append(login, notice, retry);
+  slot.after(byId('physicalShop'));
   (physical ? byId('physicalHeading') : view.querySelector('.live-heading')).append(signOut);
   if (active) void activate();
   else {
