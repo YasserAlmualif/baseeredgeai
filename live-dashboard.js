@@ -1,3 +1,5 @@
+import { CountHistory } from './live-count-history.js?v=1';
+
 const PROJECT_URL = 'https://dvaldagcmheqhzkrzozv.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_H3RKxEcCYxrIcq_WiuChhw_XW-aLYVl';
 const SITE = 'cafe-demo';
@@ -155,7 +157,7 @@ async function refreshDoorwayEvents(w, row) {
       const actions = [];
       for (const direction of ['entered', 'exited']) {
         const count = event[direction];
-        if (count > 0) actions.push(count + (count === 1 ? ' person ' : ' people ') + direction);
+        if (count > 0) actions.push((direction === 'entered' ? 'Entered: ' : 'Exit: ') + count);
       }
       activity.textContent = actions.join(' · ');
       const detail = document.createElement('span');
@@ -184,6 +186,7 @@ async function fetchPhysical(w) {
       .select('run_id,shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id',DEVICE).maybeSingle();
     if (watch !== w) return;
     if (error) throw error;
+    w.history.setCameras(data?.cameras ?? {});
     void refreshDoorwayEvents(w, data);
     const groups = byId('physicalGroups');
     const message = byId('physicalNotice');
@@ -236,7 +239,10 @@ async function fetchPhysical(w) {
 }
 
 async function fetchState(w) {
-  if (w.physical) return fetchPhysical(w);
+  if (w.physical) {
+    void w.history.refresh();
+    return fetchPhysical(w);
+  }
   if (w !== watch) return;
   if (w.reading) {
     w.readAgain = true;
@@ -276,6 +282,7 @@ function stopWatch() {
   if (watch) {
     const old = watch;
     watch = null;
+    old.history?.close();
     clearInterval(old.poll);
     clearInterval(old.tick);
     if (old.channel) void client.removeChannel(old.channel);
@@ -309,6 +316,7 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
+    if (w.physical) w.history = new CountHistory(client, SITE, DEVICE);
     w.poll = setInterval(() => void fetchState(w), POLL_MS);
     void fetchState(w);
     w.tick = setInterval(() => {
