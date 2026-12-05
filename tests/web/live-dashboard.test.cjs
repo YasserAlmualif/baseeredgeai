@@ -79,7 +79,8 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/rest/v1/physical_camera_state') {
       json = [{shop:{total:7,raw_total:4,missing:[4],hold_seconds:2},
         status:'running',observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
-        cameras:{'2':{visible:4,zones:{barista:1,side_counter:2}}}}];
+        cameras:{'1':{visible:0,zones:{entered:3,exited:1}},'2':{visible:4,zones:{barista:1,side_counter:2}},
+          '4':{visible:null,zones:{storage:null}}}}];
     }
     else throw new Error('Unexpected endpoint ' + url.pathname);
     await route.fulfill({status: 200, headers, body: JSON.stringify(json)});
@@ -115,6 +116,11 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await contains(page, '#liveRoom', '12');
   await contains(page, '#physicalTotal', '7');
   assert.ok(await page.locator('#physicalShop').isVisible());
+  const cameraOne = page.locator('#physicalGroups section').filter({has:page.getByRole('heading',{name:'Camera 1',exact:true})});
+  assert.match(await cameraOne.innerText(), /Visible people\s+0/);
+  assert.ok(await cameraOne.isVisible());
+  assert.match(await page.locator('#physicalGroups').innerText(), /Camera 4\s+Visible people\s+Unavailable/);
+  assert.ok(await page.getByRole('heading',{name:'Recorded café replay'}).isVisible());
   assert.match(await page.locator('#shopCoverage').innerText(),/Partial count.*Camera 4/);
   await contains(page, '#liveCondition', 'Up to date');
   assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+Out of view/);
@@ -135,6 +141,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   }
   publish(row);
   await contains(page, '#liveRoom', '—');
+  assert.match(await cameraOne.innerText(), /Visible people\s+0/);
   assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+—/);
   assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
   row = currentState(200, 3, {produced_at: new Date(Date.now() - 45000).toISOString()});
@@ -171,6 +178,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.equal(await page.locator('#liveReading').isVisible(), false);
   assert.equal(await page.locator('#liveRoom').textContent(), '');
   assert.equal(await page.locator('#physicalShop').isVisible(), false);
+  assert.equal(await page.locator('#physicalGroups section').count(),0);
   await page.getByRole('button', {name: 'Daily', exact: true}).click();
   await page.getByRole('button', {name: 'Play replay'}).click();
   await contains(page, '#play', 'Pause');

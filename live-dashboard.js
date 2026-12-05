@@ -143,12 +143,15 @@ async function fetchPhysical(w) {
     if (watch !== w) return;
     if (error) throw error;
     const groups = byId('physicalGroups');
+    const message = byId('physicalNotice');
     groups.replaceChildren();
     w.physicalRow = data;
     byId('physicalShop').hidden = !data;
+    message.hidden = Boolean(data);
+    if (w.physical) notice.textContent = '';
     if (!data) {
       byId('physicalStamp').textContent = '';
-      if (w.physical) notice.textContent = 'Waiting for a calibrated camera reading.';
+      message.textContent = 'Waiting for a physical camera reading.';
       return;
     }
     const shop = data.shop;
@@ -160,8 +163,6 @@ async function fetchPhysical(w) {
     }
     byId('shopCoverage').textContent = coverage;
     physicalStamp(data);
-    if (!w.physical) return;
-    notice.textContent = '';
     for (const [id, camera] of Object.entries(data.cameras)) {
       const card = document.createElement('section');
       card.className = 'card';
@@ -182,7 +183,12 @@ async function fetchPhysical(w) {
       groups.append(card);
     }
   } catch {
-    if (watch === w && w.physical) notice.textContent = 'Camera readings could not refresh. Reconnecting…';
+    if (watch === w) {
+      const message = byId('physicalNotice');
+      message.textContent = 'Physical camera readings could not refresh. Reconnecting…';
+      message.hidden = false;
+      if (w.physical) notice.textContent = '';
+    }
   } finally { w.physicalReading = false; }
 }
 
@@ -234,6 +240,7 @@ function stopWatch() {
   }
   byId('liveReading').hidden = true;
   byId('physicalGroups').replaceChildren();
+  byId('physicalNotice').hidden = true;
   byId('physicalShop').hidden = true;
   byId('physicalTotal').textContent = '—';
   byId('shopCoverage').textContent = '';
@@ -342,7 +349,7 @@ function viewChanged() {
   active = nextActive;
   const slot = byId(physical ? 'physicalAccess' : 'replayAccess');
   slot.append(login, notice, retry);
-  slot.after(byId('physicalShop'));
+  slot.after(byId('physicalReadings'));
   (physical ? byId('physicalHeading') : view.querySelector('.live-heading')).append(signOut);
   if (active) void activate();
   else {

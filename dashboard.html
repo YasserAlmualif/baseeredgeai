@@ -86,17 +86,20 @@
 <section id="liveView" hidden aria-labelledby="cameraTitle">
   <div class="live-heading" id="physicalHeading"><h2 id="cameraTitle">Live cameras</h2></div>
   <div id="physicalAccess"></div>
+  <div id="physicalReadings">
   <section id="physicalShop" class="card" aria-labelledby="shopHeading" hidden>
     <h3 id="shopHeading">Total in shop · Physical cameras</h3>
     <strong id="physicalTotal">—</strong>
     <p id="shopCoverage" class="sub"></p>
     <p id="physicalStamp" class="sub" role="status"></p>
   </section>
-  <div id="physicalGroups" class="live-groups"></div>
+  <p id="physicalNotice" class="sub" role="status" hidden></p>
+  <div id="physicalGroups" class="live-groups" role="region" aria-label="Physical camera readings"></div>
+  </div>
 </section>
 <section id="live-replayView" hidden aria-labelledby="liveTitle">
   <div class="live-heading">
-    <div><h2 id="liveTitle">Live Replay</h2><p class="sub">Café Dataset Loop · Four cameras processed by the operator’s Raspberry Pi</p></div>
+    <div><h2 id="liveTitle">PureKicks live cameras</h2><p class="sub">The Pi sends shop and camera counts about every 10 seconds.</p></div>
     <button type="button" id="liveSignOut" class="inspect" hidden>Sign out</button>
   </div>
   <div id="replayAccess"><form id="liveLogin" class="card live-login" hidden>
@@ -110,8 +113,9 @@
   <p id="liveNotice" role="status" class="sub"></p>
   <button id="liveRetry" type="button" class="inspect" hidden>Try again</button></div>
   <div id="liveReading" hidden>
+    <h2>Recorded café replay</h2>
     <section class="live-summary card">
-      <div><p class="sub">People visible · Camera 1</p><strong id="liveRoom"></strong></div>
+      <div><p class="sub">People visible in recording · Camera 1</p><strong id="liveRoom"></strong></div>
       <div class="live-run">
         <h3 id="liveClip"></h3><p id="liveCondition" role="status"></p>
         <dl class="live-times">
@@ -129,7 +133,7 @@
     </dl></details>
   </div>
 </section></main>
-<script type="module" src="live-dashboard.js?v=4"></script>
+<script type="module" src="live-dashboard.js?v=5"></script>
 <script src="cafe-replay-data.js"></script>
 <script>
 const el=id=>document.getElementById(id);
