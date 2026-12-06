@@ -23,6 +23,10 @@
 #doorwayEventsList li:first-child { margin-top: 12px; }
 .count-range, .count-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .count-range { gap: 8px 16px; margin: 22px 0 10px; }
+.count-dates:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin: 10px 0 16px; }
+.count-dates label { display: grid; gap: 4px; font-size: 14px; }
+.count-dates input, .count-dates button { font: inherit; color: #233e5f; background: white; border: 1px solid #a1b2c4; border-radius: 6px; padding: 6px 10px; }
+.count-dates button { cursor: pointer; }
 .count-controls button { font: inherit; font-size: 14px; padding: 5px 11px; cursor: pointer; border: 1px solid #a1b2c4; color: #294561; background: white; border-radius: 6px; }
 .count-controls button[aria-pressed=true] { color: white; background: #204f91; border-color: #204f91; }
 .count-controls button:focus-visible, .count-plot:focus-visible { outline: 3px solid #4778e1; outline-offset: 2px; }

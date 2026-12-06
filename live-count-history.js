@@ -4,6 +4,8 @@ const stamp = new Intl.DateTimeFormat('en-GB', {
   timeZone:'Asia/Bahrain', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit'
 });
 const numberSort = new Intl.Collator('en', {numeric:true});
+const bahrainDay = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Bahrain',year:'numeric',month:'2-digit',day:'2-digit'});
+const dateClock = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Bahrain',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -12,7 +14,7 @@ function element(tag, text, className) {
   return node;
 }
 
-function barChart(label, rows, values, ceiling) {
+function barChart(label, rows, values, ceiling, axisClock) {
   const chart = element('figure', null, 'count-chart');
   const caption = element('figcaption', label);
   const plot = element('div', null, 'count-plot');
@@ -38,8 +40,8 @@ function barChart(label, rows, values, ceiling) {
   scale.append(element('span', ceiling), element('span', '0'));
   frame.append(scale, plot);
   const times = element('div', null, 'count-times');
-  times.append(element('span', clock.format(new Date(rows[0].bucket_start))),
-    element('span', clock.format(new Date(rows.at(-1).bucket_end))));
+  times.append(element('span', axisClock.format(new Date(rows[0].bucket_start))),
+    element('span', axisClock.format(new Date(rows.at(-1).bucket_end))));
   const detail = element('div', null, 'count-detail');
   let selected = -1;
   function inspect(index) {
@@ -79,22 +81,40 @@ export class CountHistory {
     this.site = site;
     this.device = device;
     this.minutes = 30;
+    this.dates = null;
     this.camera = '1';
     this.currentAreas = {};
     this.rows = [];
     this.lastRead = 0;
     el('countHistory').hidden = false;
     this.markRange();
+    const form = el('countDateForm'), from = el('countFrom'), through = el('countThrough');
+    const updateLimits = () => {
+      from.max = through.max = bahrainDay.format(new Date());
+      through.min = from.value;
+    };
+    from.oninput = updateLimits;
+    form.onsubmit = event => {
+      event.preventDefault();
+      updateLimits();
+      if (form.reportValidity()) this.selectRange(null, {from:from.value,through:through.value});
+    };
     el('countRangeButtons').onclick = event => {
-      const minutes = Number(event.target.closest('button')?.dataset.minutes);
-      if (!minutes || this.minutes === minutes) return;
-      this.minutes = minutes;
-      this.lastRead = 0;
-      this.pending = null;
-      this.rows = [];
-      this.markRange();
-      this.render();
-      void this.refresh();
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button === el('countCustom')) {
+        form.hidden = !form.hidden;
+        button.setAttribute('aria-expanded',String(!form.hidden));
+        if (!form.hidden) {
+          if (!from.value) from.value = through.value = bahrainDay.format(new Date());
+          updateLimits();
+          from.focus();
+        }
+      } else {
+        form.hidden = true;
+        el('countCustom').setAttribute('aria-expanded','false');
+        this.selectRange(Number(button.dataset.minutes),null);
+      }
     };
     el('countCameraButtons').onclick = event => {
       const camera = event.target.closest('button')?.dataset.camera;
@@ -104,9 +124,22 @@ export class CountHistory {
     };
   }
 
+  selectRange(minutes, dates) {
+    if (minutes === this.minutes && dates?.from === this.dates?.from && dates?.through === this.dates?.through) return;
+    this.minutes = minutes;
+    this.dates = dates;
+    this.pending = null;
+    this.rows = [];
+    this.lastRead = 0;
+    this.markRange();
+    this.render();
+    void this.refresh();
+  }
+
   markRange() {
     for (const button of el('countRangeButtons').children) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.minutes) === this.minutes));
+      const active = button.dataset.minutes ? Number(button.dataset.minutes) === this.minutes : Boolean(this.dates);
+      button.setAttribute('aria-pressed', String(active));
     }
   }
 
@@ -121,10 +154,13 @@ export class CountHistory {
 
   async refresh() {
     if (this.pending || Date.now()-this.lastRead < 60_000) return;
+    if (this.dates && this.lastRead && this.dates.through < bahrainDay.format(this.lastRead)) return;
     // Keep the selected interval stable while someone inspects a bar with the keyboard.
     if (this.lastRead && document.activeElement?.matches('#countHistory .count-plot')) return;
-    const request = this.client.rpc('physical_count_history',
-      {p_site_id:this.site, p_device_id:this.device, p_minutes:this.minutes});
+    const scope = {p_site_id:this.site,p_device_id:this.device};
+    const request = this.dates
+      ? this.client.rpc('physical_count_date_history',{...scope,p_from:this.dates.from,p_through:this.dates.through})
+      : this.client.rpc('physical_count_history',{...scope,p_minutes:this.minutes});
     this.pending = request;
     if (!this.rows.length) el('countHistoryStatus').textContent = 'Loading count history…';
     try {
@@ -133,7 +169,9 @@ export class CountHistory {
       if (error) throw error;
       this.rows = data;
       this.lastRead = Date.now();
-      el('countHistoryStatus').textContent = data.length ? '' : 'No history available for this range.';
+      const noReadings = !data.some(row => row.shop_peak != null || Object.keys(row.areas).length);
+      const label = this.dates ? this.dates.from + ' – ' + this.dates.through + ' · Bahrain time' : '';
+      el('countHistoryStatus').textContent = [label,noReadings ? 'No readings for this range.' : ''].filter(Boolean).join(' · ');
       this.render();
     } catch {
       if (this.pending === request) el('countHistoryStatus').textContent = 'Count history could not refresh. Retrying…';
@@ -175,7 +213,7 @@ export class CountHistory {
       return Number.isInteger(peak) ? peak : null;
     }));
     const ceiling = Math.max(1,...series.flat().filter(Number.isFinite));
-    charts.replaceChildren(...zones.map((zone,i) => barChart(zone.replaceAll('_',' '),this.rows,series[i],ceiling)));
+    charts.replaceChildren(...zones.map((zone,i) => barChart(zone.replaceAll('_',' '),this.rows,series[i],ceiling,this.dates ? dateClock : clock)));
   }
 
   render() {
@@ -187,16 +225,21 @@ export class CountHistory {
       return;
     }
     const first = this.rows[0];
-    const step = Math.round((Date.parse(first.bucket_end)-Date.parse(first.bucket_start))/60_000);
-    el('areaHistoryNote').textContent = 'Peak people per '+step+'-minute interval · Bahrain time. Striped intervals have no reading.';
+    const step = Math.max(1,Math.round((Date.parse(first.bucket_end)-Date.parse(first.bucket_start))/60_000));
+    const unit = step % 1440 === 0 ? step/1440+'-day' : step % 60 === 0 ? step/60+'-hour' : step+'-minute';
+    el('areaHistoryNote').textContent = 'Peak people per '+unit+' interval · Bahrain time. Striped intervals have no reading.';
     const totals = this.rows.map(row => row.shop_peak);
-    shop.append(barChart('Shop total',this.rows,totals,Math.max(1,...totals.filter(Number.isFinite))));
+    shop.append(barChart('Shop total',this.rows,totals,Math.max(1,...totals.filter(Number.isFinite)),this.dates ? dateClock : clock));
   }
 
   close() {
     this.pending = null;
     el('countHistory').hidden = true;
     el('countRangeButtons').onclick = el('countCameraButtons').onclick = null;
+    el('countDateForm').onsubmit = el('countFrom').oninput = null;
+    el('countDateForm').reset();
+    el('countDateForm').hidden = true;
+    el('countCustom').setAttribute('aria-expanded','false');
     for (const id of ['countCameraButtons','areaBarCharts','shopBarChart','areaHistoryNote','countHistoryStatus']) {
       el(id).replaceChildren();
     }

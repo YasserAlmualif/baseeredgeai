@@ -1,4 +1,4 @@
-import { CountHistory } from './live-count-history.js?v=1';
+import { CountHistory } from './live-count-history.js?v=2';
 
 const PROJECT_URL = 'https://dvaldagcmheqhzkrzozv.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_H3RKxEcCYxrIcq_WiuChhw_XW-aLYVl';

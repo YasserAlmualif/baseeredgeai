@@ -62,6 +62,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   let reads = 0;
   let eventReads = 0;
   let historyRequests = [];
+  const customRequests = [];
   let publish;
   // Only the local test server and intercepted Supabase routes are allowed.
   await page.route('**/*', async route => {
@@ -98,6 +99,18 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
       eventReads++;
       json = [{window_start:'2026-12-05T16:05:11Z',window_end:'2026-12-05T16:05:21Z',
         camera_id:1,entered:2,exited:1}];
+    }
+    else if (url.pathname === '/rest/v1/rpc/physical_count_date_history') {
+      assert.equal(member,true);
+      const {p_site_id,p_device_id,p_from,p_through} = req.postDataJSON();
+      assert.equal(p_site_id,'cafe-demo');
+      assert.equal(p_device_id,'pi5-01');
+      customRequests.push([p_from,p_through]);
+      const start = Date.parse(p_from+'T00:00:00+03:00');
+      const count = p_from === p_through ? 48 : 36;
+      const hours = count === 48 ? 0.5 : 2;
+      json = Array.from({length:count},(_,i)=>({bucket_start:new Date(start+i*hours*3600000),
+        bucket_end:new Date(start+(i+1)*hours*3600000),shop_peak:9,areas:{'2':{side_counter:5}}}));
     }
     else if (url.pathname === '/rest/v1/physical_camera_state') {
       json = [{shop:{total:7,raw_total:4,missing:[4],hold_seconds:2},
@@ -161,6 +174,29 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     await contains(page,'#areaHistoryNote','per '+step+'-minute');
   }
   assert.deepEqual(historyRequests,[30,60,360,720,1440,30]);
+  const customButton = page.getByRole('button',{name:'Custom range',exact:true});
+  await customButton.click();
+  await page.getByLabel('Start date').fill('2024-02-28');
+  await page.getByLabel('End date').fill('2024-02-27');
+  await page.getByRole('button',{name:'Apply dates'}).click();
+  assert.deepEqual(customRequests,[]);
+  await page.getByLabel('End date').fill('2024-03-01');
+  await page.getByRole('button',{name:'Apply dates'}).click();
+  await contains(page,'#countHistoryStatus','2024-02-28 – 2024-03-01');
+  assert.equal(await customButton.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#shopBarChart .count-bin').count(),36);
+  await contains(page,'#areaBarCharts','5 people');
+  await contains(page,'#shopBarChart .count-detail','9 people');
+  await contains(page,'#shopBarChart .count-times','28 Feb 2024');
+  await page.getByLabel('Start date').fill('2024-03-01');
+  await page.getByRole('button',{name:'Apply dates'}).click();
+  await contains(page,'#countHistoryStatus','2024-03-01 – 2024-03-01');
+  assert.deepEqual(customRequests,[['2024-02-28','2024-03-01'],['2024-03-01','2024-03-01']]);
+  await page.setViewportSize({width:375,height:800});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('button',{name:'30 minutes',exact:true}).click();
+  await contains(page,'#areaHistoryNote','per 1-minute');
+  assert.equal(await page.locator('#countDateForm').isVisible(),false);
   await page.locator('#shopBarChart [role=slider]').press('Home');
   await contains(page,'#shopBarChart .count-detail','No reading');
   await page.locator('#areaBarCharts [role=slider]').first().press('End');
