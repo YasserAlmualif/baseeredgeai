@@ -79,6 +79,16 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/auth/v1/logout') json = {};
     else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
     else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
+    else if (url.pathname === '/rest/v1/physical_camera_state' && url.searchParams.get('device_id') === 'eq.pi5-01-webcam') {
+      json = [{shop:{total:2,raw_total:1,missing:[],hold_seconds:2},status:'running',
+        observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
+        cameras:{'1':{visible:1,zones:{demo_area:1}}}}];
+    }
+    else if (url.pathname.startsWith('/rest/v1/rpc/') && req.postDataJSON()?.p_device_id === 'pi5-01-webcam') {
+      assert.ok(['physical_count_history','recent_physical_doorway_events'].includes(url.pathname.split('/').pop()));
+      assert.equal(req.postDataJSON().p_site_id,'cafe-demo');
+      json = [];
+    }
     else if (url.pathname === '/rest/v1/rpc/physical_count_history') {
       assert.equal(member,true);
       const {p_site_id,p_device_id,p_minutes} = req.postDataJSON();
@@ -254,8 +264,17 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await contains(page,'#physicalTotal','7');
   assert.match(await page.locator('#physicalGroups').innerText(), /Visible people\s+4/);
   assert.equal(await page.locator('#liveReading').isVisible(), false);
+  await page.getByRole('button', {name:'Live Demo Webcam',exact:true}).click();
+  await contains(page,'#live-webcamView #physicalTotal','2');
+  await contains(page,'#physicalGroups','demo area');
+  await contains(page,'#doorwayEventsStatus','No doorway crossings');
+  assert.equal(await page.locator('#doorwayEventsList li').count(),0);
+  assert.equal(await page.locator('#shopHeading').textContent(),'People in webcam view');
+  await page.reload();
+  await contains(page,'#live-webcamView #physicalTotal','2');
   await page.getByRole('button', {name: 'Live Replay', exact: true}).click();
   await contains(page, '#physicalTotal', '7');
+  assert.equal(await page.locator('#shopHeading').textContent(),'Total in shop · Physical cameras');
   assert.equal(await page.locator('#liveReading').isVisible(), false);
   await page.getByRole('button', {name: 'Sign out'}).click();
   await page.locator('#liveLogin').waitFor({state: 'visible'});

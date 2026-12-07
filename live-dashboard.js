@@ -1,9 +1,10 @@
-import { CountHistory } from './live-count-history.js?v=2';
+import { CountHistory } from './live-count-history.js?v=3';
 
 const PROJECT_URL = 'https://dvaldagcmheqhzkrzozv.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_H3RKxEcCYxrIcq_WiuChhw_XW-aLYVl';
 const SITE = 'cafe-demo';
 const DEVICE = 'pi5-01';
+const WEBCAM_DEVICE = 'pi5-01-webcam';
 const STALE_AFTER_MS = 30_000;
 const POLL_MS = 10_000;
 
@@ -148,7 +149,7 @@ async function refreshDoorwayEvents(w, row) {
   if (!w.eventsChecked) status.textContent = 'Loading doorway activity…';
   try {
     const {data, error} = await client.rpc('recent_physical_doorway_events',
-      {p_site_id: SITE, p_device_id: DEVICE});
+      {p_site_id: SITE, p_device_id: w.device});
     if (watch !== w) return;
     if (error) throw error;
     const items = data.map(event => {
@@ -183,7 +184,7 @@ async function fetchPhysical(w) {
   w.physicalReading = true;
   try {
     const {data,error} = await client.from('physical_camera_state')
-      .select('run_id,shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id',DEVICE).maybeSingle();
+      .select('run_id,shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id',w.device).maybeSingle();
     if (watch !== w) return;
     if (error) throw error;
     w.history.setCameras(data?.cameras ?? {});
@@ -197,7 +198,7 @@ async function fetchPhysical(w) {
     if (w.physical) notice.textContent = '';
     if (!data) {
       byId('physicalStamp').textContent = '';
-      message.textContent = 'Waiting for a physical camera reading.';
+      message.textContent = w.device === WEBCAM_DEVICE ? 'Start Live Webcam in the Operator Demo to see its first reading.' : 'Waiting for a physical camera reading.';
       return;
     }
     const shop = data.shop;
@@ -301,7 +302,8 @@ function stopWatch() {
 
 async function startWatch(id) {
   stopWatch();
-  const w = {row: null, version: 0, reading: false, physical: activeView !== recordedView};
+  const w = {row: null, version: 0, reading: false, physical: activeView !== recordedView,
+    device: activeView === byId('live-webcamView') ? WEBCAM_DEVICE : DEVICE};
   watch = w;
   notice.textContent = 'Checking site access…';
   retry.hidden = true;
@@ -316,7 +318,7 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
-    if (w.physical) w.history = new CountHistory(client, SITE, DEVICE);
+    if (w.physical) w.history = new CountHistory(client, SITE, w.device);
     w.poll = setInterval(() => void fetchState(w), POLL_MS);
     void fetchState(w);
     w.tick = setInterval(() => {
@@ -392,7 +394,7 @@ async function activate() {
 }
 
 function viewChanged() {
-  const next = [byId('liveView'), byId('live-replayView'), recordedView].find(section => !section.hidden) || null;
+  const next = [byId('liveView'), byId('live-replayView'), byId('live-webcamView'), recordedView].find(section => !section.hidden) || null;
   if (activeView === next) return;
   stopWatch();
   activeView = next;
@@ -402,7 +404,13 @@ function viewChanged() {
   }
   const slot = activeView.querySelector('[id$="Access"]');
   slot.append(login, notice, retry);
-  if (activeView !== recordedView) slot.after(byId('physicalReadings'));
+  if (activeView !== recordedView) {
+    const webcam = activeView === byId('live-webcamView');
+    byId('shopHeading').textContent = webcam ? 'People in webcam view' : 'Total in shop · Physical cameras';
+    byId('shopHistoryHeading').textContent = webcam ? 'People in webcam view over time' : 'Total people in shop';
+    byId('shopHistory').querySelector('.sub').textContent = webcam ? 'Peak webcam count in each interval.' : 'Peak shop count from readings with full camera coverage.';
+    slot.after(byId('physicalReadings'));
+  }
   activeView.querySelector('.live-heading').append(signOut);
   void activate();
 }

@@ -229,7 +229,7 @@ export class CountHistory {
     const unit = step % 1440 === 0 ? step/1440+'-day' : step % 60 === 0 ? step/60+'-hour' : step+'-minute';
     el('areaHistoryNote').textContent = 'Peak people per '+unit+' interval · Bahrain time. Striped intervals have no reading.';
     const totals = this.rows.map(row => row.shop_peak);
-    shop.append(barChart('Shop total',this.rows,totals,Math.max(1,...totals.filter(Number.isFinite)),this.dates ? dateClock : clock));
+    shop.append(barChart(el('shopHistoryHeading').textContent,this.rows,totals,Math.max(1,...totals.filter(Number.isFinite)),this.dates ? dateClock : clock));
   }
 
   close() {
