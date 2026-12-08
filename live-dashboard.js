@@ -280,6 +280,8 @@ async function fetchState(w) {
 }
 
 function stopWatch() {
+  byId('webcamClearControls').hidden = true;
+  byId('webcamClearResult').textContent = '';
   if (watch) {
     const old = watch;
     watch = null;
@@ -318,6 +320,7 @@ async function startWatch(id) {
       return;
     }
     notice.textContent = 'Loading the current run…';
+    if (w.device === WEBCAM_DEVICE) void showWebcamClear(w);
     if (w.physical) w.history = new CountHistory(client, SITE, w.device);
     w.poll = setInterval(() => void fetchState(w), POLL_MS);
     void fetchState(w);
@@ -345,6 +348,33 @@ async function startWatch(id) {
     }
   }
 }
+
+async function showWebcamClear(w) {
+  const {data} = await client.rpc('can_clear_demo_webcam');
+  if (watch === w) byId('webcamClearControls').hidden = data !== true;
+}
+
+const clearWebcam = byId('webcamClear');
+clearWebcam.addEventListener('click', async () => {
+  const w = watch;
+  if (!w || w.device !== WEBCAM_DEVICE || !viewerId || clearWebcam.disabled) return;
+  if (!window.confirm('Clear the latest webcam count, webcam charts and webcam doorway history? New webcam readings can appear after clearing.')) return;
+  clearWebcam.disabled = true;
+  const result = byId('webcamClearResult');
+  result.textContent = 'Clearing webcam history…';
+  try {
+    const {data, error} = await client.rpc('clear_demo_webcam_history');
+    if (error) throw error;
+    if (watch !== w) return;
+    // Discard any history and doorway reads that were in flight before the clear.
+    void startWatch(viewerId);
+    result.textContent = `Cleared ${data} webcam ${data === 1 ? 'reading' : 'readings'}.`;
+  } catch {
+    if (watch === w) result.textContent = 'Could not confirm the clear. Refresh the webcam view to check its history.';
+  } finally {
+    clearWebcam.disabled = false;
+  }
+});
 
 function displaySession(id) {
   viewerId = id;

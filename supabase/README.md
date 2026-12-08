@@ -41,6 +41,8 @@ To rotate the device credential, update its digest and install the matching toke
 
 The USB webcam uses the same site membership and physical snapshot API with its own registered device ID, `pi5-01-webcam`. On the Pi, its private credential and retry queue live in `~/operator_demo/cloud/webcam/`. Provision that device with its own token and store its SHA-256 digest in the device registry. The RTSP visit uses `pi5-01`. The website filters current counts, history charts and doorway activity by the selected device. Starting **Live Webcam** in the operator dashboard publishes a snapshot about every ten seconds and a final snapshot on stop. Each snapshot contains counts and timestamps. Preview images stay on the operator LAN.
 
+Only designated webcam operators can clear the USB webcam's history from Live Demo Webcam. A database administrator can grant this to an existing site member by adding their `(site_id, user_id)` to `cafe_live_private.webcam_operators`. The button clears the webcam's stored snapshots, latest reading, charts and doorway history. The Pi can continue uploading new observations.
+
 ## Device and website interfaces
 
 POST the v3 envelope to `/functions/v1/ingest-occupancy` with `Content-Type: application/json`, the project's publishable `apikey`, and `X-Device-Token`. The equivalent Data API route is `/rest/v1/rpc/ingest_cafe_v3` with the publishable `apikey`, JSON content type, and body `{"envelope":{...},"device_token":"..."}`. Both routes execute the same transaction. A success response contains `session_id`, the number of newly `accepted` records and the number of identical `duplicates`. A conflict returns HTTP 409 and rolls back the whole batch. Preserve that batch for diagnosis.

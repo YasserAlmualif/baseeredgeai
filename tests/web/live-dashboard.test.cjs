@@ -60,6 +60,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   let member = false;
   let row = currentState(3, 1);
   let reads = 0;
+  let webcamClears = 0;
   let eventReads = 0;
   let historyRequests = [];
   const customRequests = [];
@@ -80,9 +81,16 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
     else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
     else if (url.pathname === '/rest/v1/physical_camera_state' && url.searchParams.get('device_id') === 'eq.pi5-01-webcam') {
-      json = [{shop:{total:2,raw_total:1,missing:[],hold_seconds:2},status:'running',
+      json = webcamClears ? [] : [{shop:{total:2,raw_total:1,missing:[],hold_seconds:2},status:'running',
         observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
         cameras:{'1':{visible:1,zones:{demo_area:1}}}}];
+    }
+    else if (url.pathname === '/rest/v1/rpc/can_clear_demo_webcam') json = member;
+    else if (url.pathname === '/rest/v1/rpc/clear_demo_webcam_history') {
+      assert.ok(member);
+      assert.deepEqual(req.postDataJSON(), {});
+      webcamClears++;
+      json = 16;
     }
     else if (url.pathname.startsWith('/rest/v1/rpc/') && req.postDataJSON()?.p_device_id === 'pi5-01-webcam') {
       assert.ok(['physical_count_history','recent_physical_doorway_events'].includes(url.pathname.split('/').pop()));
@@ -272,8 +280,18 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.equal(await page.locator('#shopHeading').textContent(),'People in webcam view');
   await page.reload();
   await contains(page,'#live-webcamView #physicalTotal','2');
+  const clearWebcam = page.getByRole('button', {name:'Clear webcam history'});
+  page.once('dialog', dialog => dialog.dismiss());
+  await clearWebcam.click();
+  assert.equal(webcamClears, 0);
+  page.once('dialog', dialog => dialog.accept());
+  await clearWebcam.click();
+  await contains(page, '#webcamClearResult', 'Cleared 16 webcam readings.');
+  await contains(page, '#physicalNotice', 'Start Live Webcam');
+  assert.equal(await page.locator('#physicalGroups section').count(), 0);
   await page.getByRole('button', {name: 'Live Replay', exact: true}).click();
   await contains(page, '#physicalTotal', '7');
+  assert.equal(await clearWebcam.isVisible(), false);
   assert.equal(await page.locator('#shopHeading').textContent(),'Total in shop · Physical cameras');
   assert.equal(await page.locator('#liveReading').isVisible(), false);
   await page.getByRole('button', {name: 'Sign out'}).click();

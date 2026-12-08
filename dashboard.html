@@ -151,6 +151,10 @@
 <section id="live-webcamView" hidden aria-labelledby="webcamTitle">
   <div class="live-heading"><div><h2 id="webcamTitle">Live Demo Webcam</h2><p class="sub">Counts from the Pi’s USB webcam update about every 10 seconds.</p></div></div>
   <div id="webcamAccess"></div>
+  <div id="webcamClearControls" hidden>
+    <button id="webcamClear" type="button" class="inspect">Clear webcam history</button>
+  </div>
+  <p id="webcamClearResult" class="sub" role="status"></p>
 </section>
 <section id="operator-replayView" hidden aria-labelledby="operatorReplayTitle">
   <div class="live-heading"><h2 id="operatorReplayTitle">Recorded café replay</h2></div>
@@ -175,7 +179,7 @@
     </dl></details>
   </div>
 </section></main>
-<script type="module" src="live-dashboard.js?v=10"></script>
+<script type="module" src="live-dashboard.js?v=11"></script>
 <script src="cafe-replay-data.js"></script>
 <script>
 const el=id=>document.getElementById(id);
