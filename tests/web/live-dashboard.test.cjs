@@ -61,6 +61,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   let row = currentState(3, 1);
   let reads = 0;
   let webcamClears = 0;
+  let webcamSequence = 41;
   let eventReads = 0;
   let historyRequests = [];
   const customRequests = [];
@@ -81,7 +82,9 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
     else if (url.pathname === '/rest/v1/cafe_live_viewers') json = member ? [{site_id: 'cafe-demo'}] : [];
     else if (url.pathname === '/rest/v1/cafe_live_state') { reads++; json = row ? [row] : []; }
     else if (url.pathname === '/rest/v1/physical_camera_state' && url.searchParams.get('device_id') === 'eq.pi5-01-webcam') {
-      json = webcamClears ? [] : [{shop:{total:2,raw_total:1,missing:[],hold_seconds:2},status:'running',
+      assert.ok(url.searchParams.get('select').split(',').includes('sequence'));
+      json = webcamClears ? [] : [{site_id:'cafe-demo',device_id:'pi5-01-webcam',run_id:user.id,
+        started_at:'2026-12-07T10:00:00Z',sequence:webcamSequence,shop:{total:2,raw_total:1,missing:[],hold_seconds:2},status:'running',
         observed_at:new Date().toISOString(),received_at:new Date().toISOString(),
         cameras:{'1':{visible:1,zones:{demo_area:1}}}}];
     }
@@ -225,7 +228,7 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.equal(proof.run_id, row.run_id);
   assert.equal(proof.sequence, row.sequence);
   assert.deepEqual(proof.counts, row.counts);
-  await page.getByText('Payload', {exact:true}).click();
+  await page.locator('#live-replayView').getByText('Payload', {exact:true}).click();
   const payload = page.getByLabel('Replay payload from Supabase');
   for (const width of [1280, 375]) {
     await page.setViewportSize({width, height:800});
@@ -289,6 +292,19 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await contains(page,'#doorwayEventsStatus','No doorway crossings');
   assert.equal(await page.locator('#doorwayEventsList li').count(),0);
   assert.equal(await page.locator('#shopHeading').textContent(),'People in webcam view');
+  await page.locator('#live-webcamView').getByText('Payload',{exact:true}).click();
+  const webcamPayload = page.getByLabel('Webcam payload from Supabase');
+  assert.ok(await webcamPayload.isVisible());
+  const webcamRow = JSON.parse(await webcamPayload.innerText());
+  assert.equal(webcamRow.device_id,'pi5-01-webcam');
+  assert.equal(webcamRow.sequence,41);
+  assert.deepEqual(webcamRow.cameras['1'].zones,{demo_area:1});
+  assert.equal(webcamRow.shop.total,2);
+  assert.ok(await webcamPayload.evaluate(box => box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth));
+  webcamSequence++;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await contains(page,'#webcamPayloadSummary','sequence 42');
+  assert.equal(JSON.parse(await webcamPayload.innerText()).sequence,42);
   await page.reload();
   await contains(page,'#live-webcamView #physicalTotal','2');
   const clearWebcam = page.getByRole('button', {name:'Clear webcam history'});
@@ -299,6 +315,8 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   await clearWebcam.click();
   await contains(page, '#webcamClearResult', 'Cleared 16 webcam readings.');
   await contains(page, '#physicalNotice', 'Start Live Webcam');
+  assert.equal(await page.locator('#webcamPayloadPanel').isVisible(),false);
+  assert.equal(await webcamPayload.textContent(),'');
   assert.equal(await page.locator('#physicalGroups section').count(), 0);
   await page.getByRole('button', {name: 'Live', exact: true}).click();
   await contains(page, '#physicalTotal', '7');

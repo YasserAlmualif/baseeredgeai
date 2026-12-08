@@ -184,12 +184,20 @@ async function refreshDoorwayEvents(w, row) {
   }
 }
 
+function showWebcamPayload(row) {
+  byId('webcamPayloadPanel').hidden = !row;
+  byId('webcamPayloadSummary').textContent = row
+    ? 'Run ' + row.run_id + ' · sequence ' + row.sequence + ' · received ' + time(row.received_at) : '';
+  byId('webcamPayload').textContent = row ? JSON.stringify(row, null, 2) : '';
+}
+
 async function fetchPhysical(w) {
   if (watch !== w || w.physicalReading) return;
   w.physicalReading = true;
   try {
     const {data,error} = await client.from('physical_camera_state')
-      .select('run_id,shop,cameras,status,observed_at,received_at').eq('site_id',SITE).eq('device_id',w.device).maybeSingle();
+      .select('site_id,device_id,run_id,started_at,sequence,status,observed_at,received_at,cameras,shop')
+      .eq('site_id',SITE).eq('device_id',w.device).maybeSingle();
     if (watch !== w) return;
     if (error) throw error;
     w.history.setCameras(data?.cameras ?? {});
@@ -198,6 +206,7 @@ async function fetchPhysical(w) {
     const message = byId('physicalNotice');
     groups.replaceChildren();
     w.physicalRow = data;
+    if (w.device === WEBCAM_DEVICE) showWebcamPayload(data);
     byId('physicalShop').hidden = !data;
     message.hidden = Boolean(data);
     if (w.physical) notice.textContent = '';
@@ -285,6 +294,7 @@ async function fetchState(w) {
 }
 
 function stopWatch() {
+  showWebcamPayload(null);
   byId('webcamClearControls').hidden = true;
   byId('webcamClearResult').textContent = '';
   if (watch) {
