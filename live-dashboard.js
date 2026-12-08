@@ -26,7 +26,7 @@ const bahrainTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Bahrain', dateStyle: 'medium', timeStyle: 'medium'
 });
 const byId = id => document.getElementById(id);
-const recordedView = byId('operator-replayView');
+const recordedView = byId('live-replayView');
 const login = byId('liveLogin');
 const notice = byId('liveNotice');
 const signOut = byId('liveSignOut');
@@ -116,6 +116,11 @@ function renderRow(row) {
   byId('liveRunId').textContent = row.run_id;
   byId('liveDevice').textContent = row.device_id;
   byId('liveCalibration').textContent = row.calibration_revision;
+  byId('dbProofSummary').textContent = 'Run ' + row.run_id + ' · clip ' + row.clip_id + ' · frame ' + row.frame +
+    ' · sequence ' + row.sequence + ' · received ' + time(row.received_at);
+  const proofFields = ['source', 'site_id', 'device_id', 'run_id', 'session_id', 'clip_id', 'sequence', 'frame',
+    'status', 'counts', 'availability', 'produced_at', 'received_at'];
+  byId('dbProof').textContent = JSON.stringify(Object.fromEntries(proofFields.map(key => [key, row[key]])), null, 2);
   for (const [key, element] of fields) element.textContent = metric(row, key);
   showCondition(row);
   byId('liveReading').hidden = false;
@@ -291,6 +296,8 @@ function stopWatch() {
     if (old.channel) void client.removeChannel(old.channel);
   }
   byId('liveReading').hidden = true;
+  byId('dbProof').textContent = '';
+  byId('dbProofSummary').textContent = '';
   byId('physicalGroups').replaceChildren();
   byId('doorwayEvents').hidden = true;
   byId('doorwayEventsStatus').textContent = '';
@@ -424,7 +431,7 @@ async function activate() {
 }
 
 function viewChanged() {
-  const next = [byId('liveView'), byId('live-replayView'), byId('live-webcamView'), recordedView].find(section => !section.hidden) || null;
+  const next = [byId('liveView'), byId('live-webcamView'), recordedView].find(section => !section.hidden) || null;
   if (activeView === next) return;
   stopWatch();
   activeView = next;

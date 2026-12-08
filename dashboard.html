@@ -132,9 +132,18 @@
   </section>
   </div>
 </section>
-<section id="live-replayView" hidden aria-labelledby="liveTitle">
-  <div class="live-heading">
-    <div><h2 id="liveTitle">PureKicks live cameras</h2><p class="sub">The Pi sends shop and camera counts about every 10 seconds.</p></div>
+
+<section id="live-webcamView" hidden aria-labelledby="webcamTitle">
+  <div class="live-heading"><div><h2 id="webcamTitle">Live Demo Webcam</h2><p class="sub">Counts from the Pi’s USB webcam update about every 10 seconds.</p></div></div>
+  <div id="webcamAccess"></div>
+  <div id="webcamClearControls" hidden>
+    <button id="webcamClear" type="button" class="inspect">Clear webcam history</button>
+  </div>
+  <p id="webcamClearResult" class="sub" role="status"></p>
+</section>
+<section id="live-replayView" hidden aria-labelledby="operatorReplayTitle">
+  <div class="live-heading"><div><h2 id="operatorReplayTitle">Café dataset · Live Replay</h2>
+    <p class="sub">Counts from the four-camera recording processed on the Pi. <a href="#live">View physical cameras</a></p></div>
     <button type="button" id="liveSignOut" class="inspect" hidden>Sign out</button>
   </div>
   <div id="replayAccess"><form id="liveLogin" class="card live-login" hidden>
@@ -147,18 +156,6 @@
   </form>
   <p id="liveNotice" role="status" class="sub"></p>
   <button id="liveRetry" type="button" class="inspect" hidden>Try again</button></div>
-</section>
-<section id="live-webcamView" hidden aria-labelledby="webcamTitle">
-  <div class="live-heading"><div><h2 id="webcamTitle">Live Demo Webcam</h2><p class="sub">Counts from the Pi’s USB webcam update about every 10 seconds.</p></div></div>
-  <div id="webcamAccess"></div>
-  <div id="webcamClearControls" hidden>
-    <button id="webcamClear" type="button" class="inspect">Clear webcam history</button>
-  </div>
-  <p id="webcamClearResult" class="sub" role="status"></p>
-</section>
-<section id="operator-replayView" hidden aria-labelledby="operatorReplayTitle">
-  <div class="live-heading"><h2 id="operatorReplayTitle">Recorded café replay</h2></div>
-  <div id="operatorReplayAccess"></div>
   <div id="liveReading" hidden>
     <section class="live-summary card">
       <div><p class="sub">People visible in recording · Camera 1</p><strong id="liveRoom"></strong></div>
@@ -177,9 +174,13 @@
       <dt>Calibration</dt><dd id="liveCalibration"></dd>
       <dt>Pi produced</dt><dd id="liveProduced"></dd>
     </dl></details>
+    <details class="live-details"><summary>Database delivery proof</summary>
+      <p class="sub" id="dbProofSummary"></p>
+      <pre id="dbProof" aria-label="Replay state read from Supabase" style="overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem"></pre>
+    </details>
   </div>
 </section></main>
-<script type="module" src="live-dashboard.js?v=11"></script>
+<script type="module" src="live-dashboard.js?v=12"></script>
 <script src="cafe-replay-data.js"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -266,8 +267,8 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 const dashboardViews = ['daily', 'weekly', 'history', 'live', 'live-webcam', 'live-replay'];
 function showDashboardView(view) {
-  el('operator-replayView').hidden = view !== 'operator-replay';
-  if (view !== 'operator-replay' && !dashboardViews.includes(view)) view = 'daily';
+  if (view === 'operator-replay') view = 'live-replay';
+  if (!dashboardViews.includes(view)) view = 'daily';
   if (view !== 'daily') pause();
   if (view === 'weekly') renderWeek();
   for (const name of dashboardViews) {
