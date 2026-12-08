@@ -225,6 +225,13 @@ test('authenticated live dashboard, ordered Realtime updates, fallback and previ
   assert.equal(proof.run_id, row.run_id);
   assert.equal(proof.sequence, row.sequence);
   assert.deepEqual(proof.counts, row.counts);
+  await page.getByText('Payload', {exact:true}).click();
+  const payload = page.getByLabel('Replay payload from Supabase');
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({width, height:800});
+    assert.ok(await payload.isVisible());
+    assert.ok(await payload.evaluate(box => box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth));
+  }
   assert.match(await page.locator('#liveGroups').innerText(), /High table · Camera 4\s+Out of view/);
   assert.match(await page.locator('#liveGroups').innerText(), /People in line\s+0/);
   assert.match(await page.locator('#liveGroups').innerText(), /Table 1\s+4/);

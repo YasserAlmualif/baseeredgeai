@@ -62,6 +62,15 @@
 .live-metrics dd { text-align: right; font-weight: 650; }
 .live-details { margin: 14px 0; }
 .live-details summary { cursor: pointer; color: #204f91; }
+.replay-payload {
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #f6f8fc;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 520px) {
   .switch { max-width: 100%; flex-wrap: wrap; }
   .switch button { padding: 7px 12px; }
